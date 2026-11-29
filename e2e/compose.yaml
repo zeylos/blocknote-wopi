@@ -1,0 +1,187 @@
+# Test stack with a real Drive for the browser tests.
+#
+# Every service uses network_mode: host. A sandbox with no bridge network
+# cannot publish ports, so each service binds its own port on localhost.
+# Each service listens on the loopback address only: with host networking
+# a wildcard bind would open the port (Redis has no password) to the local network.
+# Services and scripts use localhost:<port>, never a service name and
+# never 127.0.0.1 (S3 signatures and cookies depend on the host name).
+#
+# Ports: postgresql 5432, redis 6379, rustfs 9000, Drive 8071.
+# Our binary (port 8090) is not a compose service: scripts/up.sh runs it
+# on the host.
+#
+# scripts/up.sh builds the Drive image with `docker build --network=host`
+# and starts this file with --no-build. Compose 5 sends builds to bake,
+# and bake refuses `network: host`.
+
+name: blocknote-wopi-e2e
+
+services:
+  postgresql:
+    image: postgres:18
+    network_mode: host
+    command: ["postgres", "-c", "listen_addresses=localhost"]
+    environment:
+      - POSTGRES_DB=drive_e2e
+      - POSTGRES_USER=dinum
+      - POSTGRES_PASSWORD=pass
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U dinum -d drive_e2e"]
+      interval: 1s
+      timeout: 2s
+      retries: 300
+    volumes:
+      # postgres 18+ images own the whole /var/lib/postgresql mount.
+      - postgresql_data:/var/lib/postgresql
+
+  redis:
+    image: redis:8
+    network_mode: host
+    # "-::1" makes the IPv6 loopback optional, for a kernel with no IPv6.
+    command: ["redis-server", "--bind", "127.0.0.1", "-::1"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-h", "localhost", "-p", "6379", "ping"]
+      interval: 1s
+      timeout: 2s
+      retries: 300
+
+  rustfs:
+    image: rustfs/rustfs:1.0.4
+    network_mode: host
+    environment:
+      - RUSTFS_ACCESS_KEY=drive
+      - RUSTFS_SECRET_KEY=password
+      - RUSTFS_ADDRESS=127.0.0.1:9000
+      - RUSTFS_CONSOLE_ENABLE=false
+      - RUSTFS_CORS_ALLOWED_ORIGINS=http://localhost:3000
+      # The console default binds every interface; keep it on loopback
+      # in case a future change enables it.
+      - RUSTFS_CONSOLE_ADDRESS=127.0.0.1:9001
+    volumes:
+      - rustfs_data:/data
+
+  createbuckets:
+    image: curlimages/curl:latest
+    network_mode: host
+    depends_on:
+      rustfs:
+        condition: service_started
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        # curl exits with 7 while rustfs does not listen yet; "|| true" keeps the loop alive under set -e.
+        # rustfs answers HTTP with 503 while it starts, so the HEAD
+        # probe below is also the readiness gate. A second create on
+        # an existing bucket splits the rustfs bucket metadata, so the
+        # create runs only after the HEAD says the bucket is absent.
+        i=0
+        while :; do
+          code=$$(curl -s -o /dev/null -w '%{http_code}' --aws-sigv4 "aws:amz:us-east-1:s3" --user drive:password -I http://localhost:9000/drive-media-storage || true)
+          if [ "$$code" = 200 ]; then
+            break
+          fi
+          if [ "$$code" = 404 ] && curl -sfS --aws-sigv4 "aws:amz:us-east-1:s3" --user drive:password -X PUT http://localhost:9000/drive-media-storage; then
+            break
+          fi
+          i=$$((i + 1))
+          if [ "$$i" -ge 120 ]; then
+            echo "createbuckets: rustfs did not answer; last code $$code" >&2
+            exit 1
+          fi
+          sleep 1
+        done
+
+        # rustfs can still answer 503 right after the create, so the
+        # versioning call retries too. The call is idempotent, so it
+        # also runs when the bucket already existed.
+        i=0
+        until curl -sfS --aws-sigv4 "aws:amz:us-east-1:s3" --user drive:password -X PUT "http://localhost:9000/drive-media-storage?versioning" -H "Content-Type: application/xml" -d '<VersioningConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Status>Enabled</Status></VersioningConfiguration>'; do
+          i=$$((i + 1))
+          if [ "$$i" -ge 120 ]; then
+            echo "createbuckets: versioning enable failed" >&2
+            exit 1
+          fi
+          sleep 1
+        done
+
+  app-dev:
+    build:
+      context: ${E2E_DRIVE_SRC:-./.work/drive}
+      dockerfile: Dockerfile
+      target: backend-development
+      args:
+        DOCKER_USER: ${DOCKER_USER:-1000:1000}
+    image: blocknote-wopi-e2e-drive:backend-development
+    user: ${DOCKER_USER:-1000:1000}
+    network_mode: host
+    command: ["python", "manage.py", "runserver", "127.0.0.1:8071"]
+    env_file:
+      - env/drive.env.dist
+    environment:
+      - DJANGO_CONFIGURATION=Development
+      - PYLINTHOME=/app/.pylint.d
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      createbuckets:
+        condition: service_completed_successfully
+      celery-dev:
+        condition: service_started
+    healthcheck:
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8071/api/v1.0/config/', timeout=3)"
+      interval: 2s
+      timeout: 5s
+      retries: 150
+      start_period: 10s
+
+  celery-dev:
+    build:
+      context: ${E2E_DRIVE_SRC:-./.work/drive}
+      dockerfile: Dockerfile
+      target: backend-development
+      args:
+        DOCKER_USER: ${DOCKER_USER:-1000:1000}
+    image: blocknote-wopi-e2e-drive:backend-development
+    user: ${DOCKER_USER:-1000:1000}
+    network_mode: host
+    command: ["celery", "-A", "drive.celery_app", "worker", "-l", "INFO", "-c", "2"]
+    env_file:
+      - env/drive.env.dist
+    environment:
+      - DJANGO_CONFIGURATION=Development
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      createbuckets:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "celery", "-A", "drive.celery_app", "inspect", "ping", "--timeout", "5"]
+      interval: 3s
+      timeout: 30s
+      retries: 100
+      start_period: 10s
+
+  # The Drive web interface (static export). Profile "ui": scripts/up.sh starts it
+  # with WITH_UI=1 after scripts/build-frontend.sh.
+  frontend:
+    image: nginx:1.27-alpine
+    profiles: ["ui"]
+    network_mode: host
+    volumes:
+      - ${E2E_WORK_DIR:-./.work}/frontend-out:/usr/share/nginx/html:ro
+      - ${E2E_WORK_DIR:-./.work}/frontend.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  postgresql_data:
+  rustfs_data:
