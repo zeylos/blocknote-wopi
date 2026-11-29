@@ -1,0 +1,118 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "table",
+      "content": {
+        "type": "tableContent",
+        "headerRows": 1,
+        "rows": [
+          {
+            "cells": [
+              {
+                "type": "tableCell",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "red"
+                  }
+                ],
+                "props": {
+                  "backgroundColor": "red"
+                }
+              },
+              {
+                "type": "tableCell",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "blue text"
+                  }
+                ],
+                "props": {
+                  "textColor": "blue",
+                  "textAlignment": "center"
+                }
+              },
+              {
+                "type": "tableCell",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "right"
+                  }
+                ],
+                "props": {
+                  "textAlignment": "right"
+                }
+              }
+            ]
+          },
+          {
+            "cells": [
+              {
+                "type": "tableCell",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "justify"
+                  }
+                ],
+                "props": {
+                  "textAlignment": "justify"
+                }
+              },
+              {
+                "type": "tableCell",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "both"
+                  }
+                ],
+                "props": {
+                  "backgroundColor": "green",
+                  "textColor": "purple"
+                }
+              },
+              {
+                "type": "tableCell",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "plain"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "table",
+      "props": {
+        "textColor": "red"
+      },
+      "content": {
+        "type": "tableContent",
+        "rows": [
+          {
+            "cells": [
+              {
+                "type": "tableCell",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "table text colour"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

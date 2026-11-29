@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "mathBlock",
+      "content": [
+        {
+          "type": "text",
+          "text": "E = mc^2"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Inline "
+        },
+        {
+          "type": "math",
+          "content": "x^2 + y^2 = z^2"
+        },
+        {
+          "type": "text",
+          "text": " in a sentence, and "
+        },
+        {
+          "type": "math",
+          "content": ""
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "mathBlock",
+      "content": [
+        {
+          "type": "text",
+          "text": "\\frac{a}{b} \\sum_{i=0}^{n} i"
+        }
+      ]
+    }
+  ]
+}

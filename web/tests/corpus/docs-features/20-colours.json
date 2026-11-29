@@ -1,0 +1,330 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "gray text",
+          "styles": {
+            "textColor": "gray"
+          }
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "text",
+          "text": "gray background",
+          "styles": {
+            "backgroundColor": "gray"
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "brown text",
+          "styles": {
+            "textColor": "brown"
+          }
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "text",
+          "text": "brown background",
+          "styles": {
+            "backgroundColor": "brown"
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "red text",
+          "styles": {
+            "textColor": "red"
+          }
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "text",
+          "text": "red background",
+          "styles": {
+            "backgroundColor": "red"
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "orange text",
+          "styles": {
+            "textColor": "orange"
+          }
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "text",
+          "text": "orange background",
+          "styles": {
+            "backgroundColor": "orange"
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "yellow text",
+          "styles": {
+            "textColor": "yellow"
+          }
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "text",
+          "text": "yellow background",
+          "styles": {
+            "backgroundColor": "yellow"
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "green text",
+          "styles": {
+            "textColor": "green"
+          }
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "text",
+          "text": "green background",
+          "styles": {
+            "backgroundColor": "green"
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "blue text",
+          "styles": {
+            "textColor": "blue"
+          }
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "text",
+          "text": "blue background",
+          "styles": {
+            "backgroundColor": "blue"
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "purple text",
+          "styles": {
+            "textColor": "purple"
+          }
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "text",
+          "text": "purple background",
+          "styles": {
+            "backgroundColor": "purple"
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "pink text",
+          "styles": {
+            "textColor": "pink"
+          }
+        },
+        {
+          "type": "text",
+          "text": " on "
+        },
+        {
+          "type": "text",
+          "text": "pink background",
+          "styles": {
+            "backgroundColor": "pink"
+          }
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textColor": "gray",
+        "backgroundColor": "gray"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "block gray"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textColor": "brown",
+        "backgroundColor": "brown"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "block brown"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textColor": "red",
+        "backgroundColor": "red"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "block red"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textColor": "orange",
+        "backgroundColor": "orange"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "block orange"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textColor": "yellow",
+        "backgroundColor": "yellow"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "block yellow"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textColor": "green",
+        "backgroundColor": "green"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "block green"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textColor": "blue",
+        "backgroundColor": "blue"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "block blue"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textColor": "purple",
+        "backgroundColor": "purple"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "block purple"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textColor": "pink",
+        "backgroundColor": "pink"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "block pink"
+        }
+      ]
+    }
+  ]
+}

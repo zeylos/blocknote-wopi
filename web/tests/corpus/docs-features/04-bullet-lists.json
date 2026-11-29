@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "bulletListItem",
+      "content": [
+        {
+          "type": "text",
+          "text": "One"
+        }
+      ],
+      "children": [
+        {
+          "type": "bulletListItem",
+          "content": [
+            {
+              "type": "text",
+              "text": "One A"
+            }
+          ],
+          "children": [
+            {
+              "type": "bulletListItem",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "One A i"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "bulletListItem",
+          "content": [
+            {
+              "type": "text",
+              "text": "One B"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bulletListItem",
+      "content": [
+        {
+          "type": "text",
+          "text": "Two"
+        }
+      ]
+    }
+  ]
+}

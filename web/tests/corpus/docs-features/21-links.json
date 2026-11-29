@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "See "
+        },
+        {
+          "type": "link",
+          "href": "https://example.org/a?b=c&d=e#f",
+          "content": [
+            {
+              "type": "text",
+              "text": "a link"
+            },
+            {
+              "type": "text",
+              "text": " with bold",
+              "styles": {
+                "bold": true
+              }
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "link",
+          "href": "mailto:a@example.org",
+          "content": [
+            {
+              "type": "text",
+              "text": "a mail address"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "link",
+          "href": "https://example.org/",
+          "content": [
+            {
+              "type": "text",
+              "text": "only a link"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "content": [
+        {
+          "type": "link",
+          "href": "https://example.org/h",
+          "content": [
+            {
+              "type": "text",
+              "text": "a link in a heading"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

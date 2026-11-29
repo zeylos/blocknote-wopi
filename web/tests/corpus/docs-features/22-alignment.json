@@ -1,0 +1,166 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "paragraph",
+      "props": {
+        "textAlignment": "left"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Paragraph left"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "props": {
+        "level": 3,
+        "textAlignment": "left"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Heading left"
+        }
+      ]
+    },
+    {
+      "type": "bulletListItem",
+      "props": {
+        "textAlignment": "left"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Item left"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textAlignment": "center"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Paragraph center"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "props": {
+        "level": 3,
+        "textAlignment": "center"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Heading center"
+        }
+      ]
+    },
+    {
+      "type": "bulletListItem",
+      "props": {
+        "textAlignment": "center"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Item center"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textAlignment": "right"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Paragraph right"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "props": {
+        "level": 3,
+        "textAlignment": "right"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Heading right"
+        }
+      ]
+    },
+    {
+      "type": "bulletListItem",
+      "props": {
+        "textAlignment": "right"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Item right"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "props": {
+        "textAlignment": "justify"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Paragraph justify"
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "props": {
+        "level": 3,
+        "textAlignment": "justify"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Heading justify"
+        }
+      ]
+    },
+    {
+      "type": "bulletListItem",
+      "props": {
+        "textAlignment": "justify"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Item justify"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "textAlignment": "right"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout right"
+        }
+      ]
+    }
+  ]
+}

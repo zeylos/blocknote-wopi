@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "toggleListItem",
+      "content": [
+        {
+          "type": "text",
+          "text": "Toggle"
+        }
+      ],
+      "children": [
+        {
+          "type": "toggleListItem",
+          "content": [
+            {
+              "type": "text",
+              "text": "Inner toggle"
+            }
+          ],
+          "children": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Body"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "bulletListItem",
+          "content": [
+            {
+              "type": "text",
+              "text": "A bullet in a toggle"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "quote",
+      "content": [
+        {
+          "type": "text",
+          "text": "A quote"
+        }
+      ]
+    },
+    {
+      "type": "quote",
+      "props": {
+        "textColor": "blue",
+        "backgroundColor": "yellow"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "A coloured quote ",
+          "styles": {
+            "bold": true
+          }
+        },
+        {
+          "type": "text",
+          "text": "with text"
+        }
+      ],
+      "children": [
+        {
+          "type": "quote",
+          "content": [
+            {
+              "type": "text",
+              "text": "A nested quote"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

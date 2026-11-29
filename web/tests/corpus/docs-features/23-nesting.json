@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Level 12"
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Level 11"
+            }
+          ],
+          "children": [
+            {
+              "type": "quote",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Level 10"
+                }
+              ],
+              "children": [
+                {
+                  "type": "toggleListItem",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Level 9"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "checkListItem",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Level 8"
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "numberedListItem",
+                          "content": [
+                            {
+                              "type": "text",
+                              "text": "Level 7"
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "bulletListItem",
+                              "content": [
+                                {
+                                  "type": "text",
+                                  "text": "Level 6"
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "paragraph",
+                                  "content": [
+                                    {
+                                      "type": "text",
+                                      "text": "Level 5"
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "quote",
+                                      "content": [
+                                        {
+                                          "type": "text",
+                                          "text": "Level 4"
+                                        }
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "toggleListItem",
+                                          "content": [
+                                            {
+                                              "type": "text",
+                                              "text": "Level 3"
+                                            }
+                                          ],
+                                          "children": [
+                                            {
+                                              "type": "checkListItem",
+                                              "content": [
+                                                {
+                                                  "type": "text",
+                                                  "text": "Level 2"
+                                                }
+                                              ],
+                                              "children": [
+                                                {
+                                                  "type": "numberedListItem",
+                                                  "content": [
+                                                    {
+                                                      "type": "text",
+                                                      "text": "Level 1"
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

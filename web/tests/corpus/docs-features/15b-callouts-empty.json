@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "callout"
+    },
+    {
+      "type": "callout",
+      "props": {
+        "emoji": "🔥"
+      }
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "default",
+        "emoji": "💡"
+      },
+      "content": []
+    }
+  ]
+}

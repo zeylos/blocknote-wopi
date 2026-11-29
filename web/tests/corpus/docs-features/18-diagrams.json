@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "diagram",
+      "content": [
+        {
+          "type": "text",
+          "text": "graph TD\n    A[Start] --> B{Choice}\n    B -->|yes| C[Done]\n    B -->|no| A"
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "content": [
+        {
+          "type": "text",
+          "text": "sequenceDiagram\n    Alice->>Bob: Hello"
+        }
+      ]
+    }
+  ]
+}

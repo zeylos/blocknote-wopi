@@ -1,0 +1,148 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "default",
+        "emoji": "💡"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout default"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "gray",
+        "emoji": "⚠️",
+        "textAlignment": "center"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout gray"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "brown",
+        "emoji": "📌"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout brown"
+        }
+      ],
+      "children": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Child"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "red",
+        "emoji": "✅"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout red"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "orange",
+        "emoji": "❌"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout orange"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "yellow",
+        "emoji": "ℹ️"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout yellow"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "green",
+        "emoji": "🔥"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout green"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "blue",
+        "emoji": "⭐"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout blue"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "purple",
+        "emoji": "🎯"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout purple"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "props": {
+        "backgroundColor": "pink",
+        "emoji": "🚀"
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Callout pink"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+~~~ruby
+puts "hi"
+~~~
+
+~~~
+plain
+~~~

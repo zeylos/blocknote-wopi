@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "checkListItem",
+      "props": {
+        "checked": true
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Done"
+        }
+      ],
+      "children": [
+        {
+          "type": "checkListItem",
+          "content": [
+            {
+              "type": "text",
+              "text": "Nested open"
+            }
+          ]
+        },
+        {
+          "type": "checkListItem",
+          "props": {
+            "checked": true
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Nested done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "checkListItem",
+      "content": [
+        {
+          "type": "text",
+          "text": "Open"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "numberedListItem",
+      "props": {
+        "start": 3
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "First"
+        }
+      ],
+      "children": [
+        {
+          "type": "numberedListItem",
+          "content": [
+            {
+              "type": "text",
+              "text": "Nested first"
+            }
+          ]
+        },
+        {
+          "type": "numberedListItem",
+          "content": [
+            {
+              "type": "text",
+              "text": "Nested second"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "numberedListItem",
+      "content": [
+        {
+          "type": "text",
+          "text": "Second"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Break"
+        }
+      ]
+    },
+    {
+      "type": "numberedListItem",
+      "content": [
+        {
+          "type": "text",
+          "text": "New list"
+        }
+      ]
+    }
+  ]
+}

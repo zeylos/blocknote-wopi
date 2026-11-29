@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "schema": 1,
+  "blocks": [
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "emoji 😀 👨‍👩‍👧 and astral 𝕏 𠀀"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "combining é ä ç नि"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "שלום עולם مرحبا بالعالم mixed abc אבג 123"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "control \u0001 \b \u001b and no-break space   and zero width ​ and  "
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "quotes \" and backslash \\ and </script> and <!-- --> and \u0000"
+        }
+      ]
+    }
+  ]
+}
