@@ -1,0 +1,144 @@
+.bn-image-preview-open {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  cursor: pointer;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.bn-visual-media-wrapper .bn-resize-handle {
+  z-index: 2;
+}
+.bn-image-preview-open[hidden] {
+  display: none;
+}
+.bn-image-preview-open svg {
+  width: 18px;
+  height: 18px;
+}
+.bn-visual-media-wrapper:hover .bn-image-preview-open,
+.bn-image-preview-open:focus-visible {
+  opacity: 1;
+}
+.bn-image-preview-open:hover {
+  background: rgb(0 0 0 / 75%);
+}
+.bn-image-preview-open:focus-visible,
+.bn-image-preview-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (hover: none) {
+  .bn-image-preview-open {
+    opacity: 1;
+  }
+}
+
+.bn-image-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 30000;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: rgb(0 0 0 / 85%);
+  color: #fff;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.bn-image-preview[data-open="true"] {
+  opacity: 1;
+}
+.bn-image-preview-stage {
+  display: flex;
+  min-height: 0;
+  padding: 16px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.bn-image-preview[data-zoom="full"] .bn-image-preview-stage {
+  overflow: auto;
+}
+.bn-image-preview-stage:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.bn-image-preview-image {
+  flex: none;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 2px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.bn-image-preview[data-zoom="full"] .bn-image-preview-image {
+  max-width: none;
+  max-height: none;
+}
+.bn-image-preview[data-zoomable][data-zoom="fit"] .bn-image-preview-image {
+  cursor: zoom-in;
+}
+.bn-image-preview[data-zoom="full"] .bn-image-preview-image {
+  cursor: zoom-out;
+}
+.bn-image-preview-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 15%);
+  color: #fff;
+  cursor: pointer;
+}
+.bn-image-preview-close:hover {
+  background: rgb(255 255 255 / 28%);
+}
+.bn-image-preview-close svg {
+  width: 20px;
+  height: 20px;
+}
+.bn-image-preview-caption {
+  max-width: 80ch;
+  margin: 0 auto;
+  max-height: 30vh;
+  padding: 0 16px 16px;
+  overflow: auto;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bn-image-preview,
+  .bn-image-preview-open {
+    transition: none;
+  }
+}
+@media print {
+  .bn-image-preview,
+  .bn-image-preview-open {
+    display: none;
+  }
+}

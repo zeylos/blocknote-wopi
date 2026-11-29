@@ -1,0 +1,73 @@
+.bn-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e3e3e3;
+  border-radius: 6px;
+  width: 100%;
+}
+.bn-callout-marker {
+  position: relative;
+  flex: none;
+  line-height: 1.5;
+}
+.bn-callout-emoji {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  padding: 0 0.25rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.bn-callout-emoji:disabled {
+  cursor: default;
+}
+.bn-callout-emoji:focus-visible,
+.bn-callout-popup button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+.bn-callout-popup {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: #fff;
+  color: #111;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+}
+.bn-callout-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 2rem);
+  gap: 0.25rem;
+}
+.bn-callout-popup button {
+  height: 2rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.bn-callout-popup button:hover,
+.bn-callout-popup button[aria-pressed="true"] {
+  border-color: #2563eb;
+}
+.bn-callout-popup .bn-callout-swatch {
+  border-color: #c8c8c8;
+}
+.bn-callout-popup .bn-callout-swatch[data-swatch="default"] {
+  background: #fff;
+}
+.bn-callout .bn-inline-content {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}

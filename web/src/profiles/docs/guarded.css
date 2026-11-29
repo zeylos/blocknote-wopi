@@ -1,0 +1,43 @@
+.bn-guard-fallback {
+  display: block;
+  color: #555;
+  font-size: 0.9em;
+}
+.bn-guard-fallback > .bn-guard-notice {
+  display: block;
+  font-weight: 600;
+}
+.bn-guard-source {
+  display: block;
+  margin: 0.25rem 0 0;
+  max-height: 6em;
+  overflow: hidden;
+  font-family: ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bn-guard-lazy {
+  display: block;
+  min-height: 1.5em;
+  color: #777;
+}
+span.bn-guard-fallback,
+span.bn-guard-lazy {
+  display: inline;
+}
+span.bn-guard-fallback > .bn-guard-notice {
+  display: inline;
+  margin-right: 0.5em;
+}
+span.bn-guard-fallback .bn-guard-source {
+  display: inline;
+  max-height: none;
+}
+.bn-guard-lazy .bn-guard-source {
+  max-height: 3em;
+}
+.bn-guard-action {
+  display: block;
+  margin: 0.25rem 0 0;
+  cursor: pointer;
+}
