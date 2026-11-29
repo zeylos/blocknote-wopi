@@ -1,0 +1,295 @@
+{
+ "description": "Hex headers and the media type that SniffMedia (Go) and sniffMediaType (page) must give. type is the MIME type, or null when the bytes are no media type.",
+ "cases": [
+  {
+   "name": "mp4 brand isom",
+   "hex": "000000186674797069736f6d0101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand iso2",
+   "hex": "000000186674797069736f320101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand iso3",
+   "hex": "000000186674797069736f330101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand iso4",
+   "hex": "000000186674797069736f340101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand iso5",
+   "hex": "000000186674797069736f350101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand iso6",
+   "hex": "000000186674797069736f360101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand mp41",
+   "hex": "00000018667479706d7034310101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand mp42",
+   "hex": "00000018667479706d7034320101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand avc1",
+   "hex": "0000001866747970617663310101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand M4V",
+   "hex": "00000018667479704d3456200101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand dash",
+   "hex": "0000001866747970646173680101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand mmp4",
+   "hex": "00000018667479706d6d70340101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "mp4 brand f4v",
+   "hex": "0000001866747970663476200101010101010101",
+   "type": "video/mp4"
+  },
+  {
+   "name": "m4a brand M4A",
+   "hex": "00000018667479704d3441200101010101010101",
+   "type": "audio/mp4"
+  },
+  {
+   "name": "m4a brand M4B",
+   "hex": "00000018667479704d3442200101010101010101",
+   "type": "audio/mp4"
+  },
+  {
+   "name": "false mp4 brand quicktime",
+   "hex": "0000001866747970717420200101010101010101",
+   "type": null
+  },
+  {
+   "name": "false mp4 brand heic",
+   "hex": "0000001866747970686569630101010101010101",
+   "type": null
+  },
+  {
+   "name": "false mp4 brand heif",
+   "hex": "00000018667479706d6966310101010101010101",
+   "type": null
+  },
+  {
+   "name": "false mp4 brand avif",
+   "hex": "0000001866747970617669660101010101010101",
+   "type": null
+  },
+  {
+   "name": "false mp4 brand 3gp",
+   "hex": "0000001866747970336770340101010101010101",
+   "type": null
+  },
+  {
+   "name": "false mp4 brand unlisted iso7",
+   "hex": "000000186674797069736f370101010101010101",
+   "type": null
+  },
+  {
+   "name": "false mp4 brand unlisted isoM",
+   "hex": "000000186674797069736f4d0101010101010101",
+   "type": null
+  },
+  {
+   "name": "false mp4 brand unlisted MSNV",
+   "hex": "00000018667479704d534e560101010101010101",
+   "type": null
+  },
+  {
+   "name": "false mp4 brand blank brand",
+   "hex": "0000001866747970202020200101010101010101",
+   "type": null
+  },
+  {
+   "name": "ftyp with a short brand",
+   "hex": "00000018667479706973",
+   "type": null
+  },
+  {
+   "name": "ftyp at the wrong offset",
+   "hex": "0000186674797069736f6d01010101",
+   "type": null
+  },
+  {
+   "name": "webm",
+   "hex": "1a45dfa3934282847765626d0202020202020202",
+   "type": "video/webm"
+  },
+  {
+   "name": "webm doctype at the last allowed byte",
+   "hex": "1a45dfa300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007765626d",
+   "type": "video/webm"
+  },
+  {
+   "name": "webm doctype past 64 bytes",
+   "hex": "1a45dfa30000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007765626d",
+   "type": null
+  },
+  {
+   "name": "matroska",
+   "hex": "1a45dfa3934282886d6174726f736b61",
+   "type": null
+  },
+  {
+   "name": "ebml magic only",
+   "hex": "1a45dfa3",
+   "type": null
+  },
+  {
+   "name": "ogg",
+   "hex": "4f6767530002",
+   "type": "audio/ogg"
+  },
+  {
+   "name": "ogg wrong case",
+   "hex": "6f6767530002",
+   "type": null
+  },
+  {
+   "name": "mp3 id3",
+   "hex": "4944330400",
+   "type": "audio/mpeg"
+  },
+  {
+   "name": "mp3 id3 only",
+   "hex": "494433",
+   "type": "audio/mpeg"
+  },
+  {
+   "name": "mp3 frame mpeg1 layer3",
+   "hex": "fffb9000",
+   "type": "audio/mpeg"
+  },
+  {
+   "name": "mp3 frame mpeg2 layer3",
+   "hex": "fff39000",
+   "type": "audio/mpeg"
+  },
+  {
+   "name": "mp3 frame mpeg2.5 layer3",
+   "hex": "ffe39000",
+   "type": "audio/mpeg"
+  },
+  {
+   "name": "mpeg layer II",
+   "hex": "fffd9000",
+   "type": null
+  },
+  {
+   "name": "mpeg layer I",
+   "hex": "ffff9000",
+   "type": null
+  },
+  {
+   "name": "mpeg bitrate index 15",
+   "hex": "fffbf000",
+   "type": null
+  },
+  {
+   "name": "mpeg bitrate index 0",
+   "hex": "fffb0000",
+   "type": null
+  },
+  {
+   "name": "mpeg rate index 3",
+   "hex": "fffb9c00",
+   "type": null
+  },
+  {
+   "name": "mpeg reserved version",
+   "hex": "ffeb9000",
+   "type": null
+  },
+  {
+   "name": "mpeg short header",
+   "hex": "fffb90",
+   "type": null
+  },
+  {
+   "name": "adts",
+   "hex": "fff15080",
+   "type": null
+  },
+  {
+   "name": "wav",
+   "hex": "524946462400000057415645666d7420",
+   "type": "audio/wav"
+  },
+  {
+   "name": "riff avi",
+   "hex": "5249464624000000415649204c495354",
+   "type": null
+  },
+  {
+   "name": "riff webp",
+   "hex": "52494646240000005745425056503820",
+   "type": null
+  },
+  {
+   "name": "riff short",
+   "hex": "5249464624000000574156",
+   "type": null
+  },
+  {
+   "name": "flac",
+   "hex": "664c614300",
+   "type": "audio/flac"
+  },
+  {
+   "name": "png",
+   "hex": "89504e470d0a1a0a0000000d4948445200000000000000000000000000000000",
+   "type": null
+  },
+  {
+   "name": "jpeg",
+   "hex": "ffd8ffe00000000000000000",
+   "type": null
+  },
+  {
+   "name": "gif",
+   "hex": "4749463839610000000000000000",
+   "type": null
+  },
+  {
+   "name": "zip",
+   "hex": "504b03040000000000000000",
+   "type": null
+  },
+  {
+   "name": "text",
+   "hex": "68656c6c6f20776f726c64",
+   "type": null
+  },
+  {
+   "name": "one byte",
+   "hex": "00",
+   "type": null
+  },
+  {
+   "name": "empty",
+   "hex": "",
+   "type": null
+  }
+ ]
+}

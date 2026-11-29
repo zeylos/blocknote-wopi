@@ -1,0 +1,28 @@
+# golangci-lint v2 config. Kept modest on purpose: the standard preset
+# (errcheck, govet, ineffassign, staticcheck, unused) plus misspell and
+# revive with their defaults, and gocyclo with a limit of 15.
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - gocyclo
+    - misspell
+    - revive
+  settings:
+    gocyclo:
+      min-complexity: 15
+  exclusions:
+    presets:
+      - std-error-handling
+      - common-false-positives
+    paths:
+      # web/ holds the embedded static files.
+      - web/
+
+formatters:
+  enable:
+    - gofumpt
+  exclusions:
+    paths:
+      - web/
