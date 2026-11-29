@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "blocknote-wopi.fullname" . }}
+  labels:
+    {{- include "blocknote-wopi.labels" . | nindent 4 }}
+spec:
+  {{- if and (gt (int .Values.replicaCount) 1) (not .Values.peerDiscovery.enabled) }}
+  {{- fail "replicaCount above 1 needs peerDiscovery.enabled=true: without peers, each replica owns every file." }}
+  {{- end }}
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    {{- if and (gt (int .Values.replicaCount) 1) .Values.peerDiscovery.enabled }}
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+    {{- else }}
+    {{- toYaml .Values.strategy | nindent 4 }}
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "blocknote-wopi.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- if or .Values.podAnnotations .Values.secret.create }}
+      annotations:
+        {{- if .Values.secret.create }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- end }}
+      labels:
+        {{- include "blocknote-wopi.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      # The flush and the HTTP stop each take up to the shutdown timeout. The margin covers the close of the sockets.
+      terminationGracePeriodSeconds: {{ add (mul (int .Values.config.shutdownTimeoutSeconds) 2) 15 }}
+      automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      volumes:
+        - name: blocknote-wopi-secrets
+          secret:
+            secretName: {{ include "blocknote-wopi.secretName" . }}
+            defaultMode: 0440
+      containers:
+        - name: blocknote-wopi
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: blocknote-wopi-secrets
+              mountPath: /etc/blocknote-wopi
+              readOnly: true
+          readinessProbe:
+            {{- toYaml .Values.readinessProbe | nindent 12 }}
+          livenessProbe:
+            {{- toYaml .Values.livenessProbe | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          env:
+            - name: BLOCKNOTE_WOPI_PUBLIC_URL
+              value: {{ required "config.publicUrl is required: set it to the https URL that Drive and the browsers use to reach the service." .Values.config.publicUrl | quote }}
+            {{- if .Values.config.wopiAllowedOrigins }}
+            - name: BLOCKNOTE_WOPI_WOPI_ALLOWED_ORIGINS
+              value: {{ join "," .Values.config.wopiAllowedOrigins | quote }}
+            {{- end }}
+            {{- if .Values.config.extensions }}
+            - name: BLOCKNOTE_WOPI_EXTENSIONS
+              value: {{ .Values.config.extensions | quote }}
+            {{- end }}
+            {{- if .Values.config.appName }}
+            - name: BLOCKNOTE_WOPI_APP_NAME
+              value: {{ .Values.config.appName | quote }}
+            {{- end }}
+            {{- if .Values.config.maxDocumentBytes }}
+            - name: BLOCKNOTE_WOPI_MAX_DOCUMENT_BYTES
+              value: {{ .Values.config.maxDocumentBytes | int64 | quote }}
+            {{- end }}
+            {{- if .Values.config.maxMediaBytes }}
+            - name: BLOCKNOTE_WOPI_MAX_MEDIA_BYTES
+              value: {{ .Values.config.maxMediaBytes | int64 | quote }}
+            {{- end }}
+            - name: BLOCKNOTE_WOPI_UPLOAD_SLOT_WAIT
+              value: {{ printf "%ds" (int .Values.config.uploadSlotWaitSeconds) | quote }}
+            - name: BLOCKNOTE_WOPI_SHUTDOWN_TIMEOUT
+              value: {{ printf "%ds" (int .Values.config.shutdownTimeoutSeconds) | quote }}
+            - name: BLOCKNOTE_WOPI_RESTORE_WINDOW
+              value: {{ printf "%ds" (int .Values.config.restoreWindowSeconds) | quote }}
+            - name: BLOCKNOTE_WOPI_RESTORE_SEED_TIMEOUT
+              value: {{ printf "%ds" (int .Values.config.restoreSeedTimeoutSeconds) | quote }}
+            - name: BLOCKNOTE_WOPI_PROOF_KEY_PATH
+              value: /etc/blocknote-wopi/proof-key.pem
+            - name: BLOCKNOTE_WOPI_SESSION_SECRET_FILE
+              value: /etc/blocknote-wopi/session-secret
+            {{- if .Values.peerDiscovery.enabled }}
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            # $(POD_IP) is Kubernetes env interpolation, not a shell expansion.
+            - name: BLOCKNOTE_WOPI_DNS_SELF
+              value: "http://$(POD_IP):8080"
+            - name: BLOCKNOTE_WOPI_DNS_PEERS
+              value: {{ printf "%s:8080" (include "blocknote-wopi.peersServiceName" .) | quote }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

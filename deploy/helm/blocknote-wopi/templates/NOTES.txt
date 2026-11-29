@@ -1,0 +1,25 @@
+blocknote-wopi is deployed.
+
+{{- if not .Values.secret.create }}
+
+Create the Secret before you start the release, if it does not exist yet:
+
+  kubectl create secret generic {{ .Values.secret.existingSecret }} \
+    --from-file=proof-key.pem \
+    --from-file=session-secret
+
+See docs/DEPLOYMENT.md, section "Proof key", for the proof-key.pem file format.
+{{- end }}
+
+{{- if not .Values.config.wopiAllowedOrigins }}
+
+WARNING: config.wopiAllowedOrigins is empty.
+The service refuses every POST /launch call with an empty allowed-origins list.
+Set it before you register this release with a WOPI host.
+{{- end }}
+
+{{- if gt (int .Values.replicaCount) 1 }}
+
+replicaCount is greater than 1. The pods find each other through the headless Service of the release.
+All pods must use the same session secret. See docs/DEPLOYMENT.md, section "Several replicas".
+{{- end }}

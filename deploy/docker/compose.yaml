@@ -1,0 +1,35 @@
+# One instance of blocknote-wopi behind Caddy (TLS).
+# This compose file runs one replica. See docs/HIGH-AVAILABILITY.md for several replicas.
+name: blocknote-wopi
+
+services:
+  caddy:
+    image: caddy:2.11
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      BLOCKNOTE_WOPI_PUBLIC_URL: ${BLOCKNOTE_WOPI_PUBLIC_URL:?set it in blocknote-wopi.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - blocknote-wopi
+    restart: unless-stopped
+
+  blocknote-wopi:
+    # Set BLOCKNOTE_WOPI_VERSION in blocknote-wopi.env to the release that you run. Do not run "latest".
+    image: ghcr.io/zeylos/blocknote-wopi:${BLOCKNOTE_WOPI_VERSION:-0.1.0}
+    env_file:
+      - blocknote-wopi.env
+    volumes:
+      - proof-key:/var/lib/blocknote-wopi
+    # Twice BLOCKNOTE_WOPI_SHUTDOWN_TIMEOUT (default 150s) plus a margin.
+    stop_grace_period: 315s
+    restart: unless-stopped
+
+volumes:
+  proof-key:
+  caddy-data:
+  caddy-config:

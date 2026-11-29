@@ -1,0 +1,11 @@
+{
+	admin off
+}
+
+{$BLOCKNOTE_WOPI_PUBLIC_URL} {
+	log_skip /lbhealthz
+	respond /lbhealthz 200
+
+	# Caddy forwards WebSocket (/ws) with no extra setting.
+	reverse_proxy blocknote-wopi:8080
+}

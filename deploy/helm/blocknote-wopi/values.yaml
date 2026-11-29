@@ -1,0 +1,152 @@
+# A value above 1 needs peerDiscovery.enabled=true: the render fails without it.
+# All pods share the session secret of the Secret below. See docs/DEPLOYMENT.md, section "Several replicas".
+replicaCount: 1
+
+image:
+  repository: ghcr.io/zeylos/blocknote-wopi
+  # An empty tag falls back to .Chart.AppVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Recreate stops the old pod before it starts the new one. Two pods that do not know each other must not edit the same file.
+# With replicaCount above 1 and peerDiscovery.enabled, the chart ignores this value and uses RollingUpdate with
+# maxUnavailable 0 and maxSurge 1: the old owner of a file hands its room to the new owner.
+strategy:
+  type: Recreate
+
+config:
+  # Maps to BLOCKNOTE_WOPI_PUBLIC_URL. Required: the render fails when it is empty.
+  publicUrl: ""
+  # Origins of the WOPI hosts, joined with "," into BLOCKNOTE_WOPI_WOPI_ALLOWED_ORIGINS.
+  # An empty list makes the service refuse every /launch call.
+  wopiAllowedOrigins: []
+  # Maps to BLOCKNOTE_WOPI_EXTENSIONS. An empty value keeps the default of the binary (md,txt,docs).
+  extensions: ""
+  # Maps to BLOCKNOTE_WOPI_APP_NAME. An empty value keeps the default of the binary (blocknote).
+  appName: ""
+  # Maps to BLOCKNOTE_WOPI_MAX_DOCUMENT_BYTES. Zero keeps the default of the binary (50 MB).
+  maxDocumentBytes: 0
+  # Maps to BLOCKNOTE_WOPI_MAX_MEDIA_BYTES: the largest video, audio, or file that a writer adds to a .docs file.
+  # Zero keeps the default of the binary (50 MiB, raised to the image limit and lowered to the asset budget: MAX_DOCS_BYTES minus a reserve for document.json). A value above the asset budget stops the start.
+  maxMediaBytes: 0
+  # Maps to BLOCKNOTE_WOPI_UPLOAD_SLOT_WAIT: the longest time that a large upload waits for a free slot of its file before it gets 429.
+  # The proxy timers proxy_send_timeout and client_body_timeout (nginx) must stay above this value. Only whole seconds, above zero.
+  uploadSlotWaitSeconds: 45
+  # Maps to BLOCKNOTE_WOPI_SHUTDOWN_TIMEOUT: the time that the flush of the unsaved rooms can take at a stop.
+  # The HTTP stop gets the same time, but it cancels the uploads in progress at once. The pod gets terminationGracePeriodSeconds of twice this value plus 15.
+  shutdownTimeoutSeconds: 150
+
+  # Maps to BLOCKNOTE_WOPI_RESTORE_WINDOW: the time after a pod start in which a file that nobody opened waits for a page
+  # that can restore its document. Zero turns the wait off.
+  restoreWindowSeconds: 5
+  # Maps to BLOCKNOTE_WOPI_RESTORE_SEED_TIMEOUT: the time that a restore seed can take with no update of the seeder.
+  restoreSeedTimeoutSeconds: 10
+
+# true adds a headless Service and the peer variables (BLOCKNOTE_WOPI_DNS_PEERS and BLOCKNOTE_WOPI_DNS_SELF).
+# Each file then has one owner pod, and a pod forwards the requests for the files of the other pods.
+# Sticky sessions are not needed. Set it to true when replicaCount is above 1.
+peerDiscovery:
+  enabled: false
+
+secret:
+  # The name of an existing Secret that holds the keys proof-key.pem and session-secret.
+  # The session secret must stay the same over an upgrade and a restart: pages restore their documents
+  # after a restart only when their sessions stay valid. The chart never starts a pod with a random secret:
+  # it cannot keep a generated value over an upgrade, so it requires the value.
+  # Set this in production. secret.create, when true, takes precedence.
+  # The render fails when neither this value nor secret.create is set.
+  existingSecret: ""
+  # Renders a chart-managed Secret from proofKeyPem and sessionSecret below.
+  # Use this for tests only. The session secret must have 32 characters or more.
+  create: false
+  proofKeyPem: ""
+  sessionSecret: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+
+# Every path goes to the same Service. The list shows the routes that the proxy must forward.
+# The ingress controller must pass WebSocket upgrades on /ws. Some controllers need an annotation.
+# An upload of a video or a file sends up to maxMediaBytes in one request. The proxy must allow that body, must not
+# buffer the request, and must wait at least 5 minutes plus 6 seconds for each MiB of the body. A large upload that waits
+# for a slot (config.uploadSlotWaitSeconds) reads no body, so the send and body timers of the proxy must be above that wait too.
+# Example for ingress-nginx:
+#   annotations:
+#     nginx.ingress.kubernetes.io/proxy-body-size: 64m
+#     nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+#     nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+#     nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+# ingress-nginx has no annotation for client_body_timeout. Set the key client-body-timeout in the controller ConfigMap
+# to a value above the slot wait (the default of 60 s is enough for the default wait of 45 s).
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: blocknote.example.org
+      paths:
+        - path: /
+          pathType: Prefix
+        - path: /launch
+          pathType: Prefix
+        - path: /api/
+          pathType: Prefix
+        - path: /ws
+          pathType: Prefix
+        - path: /hosting/discovery
+          pathType: Prefix
+  tls: []
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  periodSeconds: 5
+  timeoutSeconds: 5
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  periodSeconds: 15
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+podDisruptionBudget:
+  enabled: false
+  maxUnavailable: 1
+
+# The service does not call the Kubernetes API, so the pod needs no token.
+automountServiceAccountToken: false
+
+extraEnv: []
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}
+podLabels: {}

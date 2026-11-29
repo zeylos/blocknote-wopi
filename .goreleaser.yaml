@@ -1,0 +1,68 @@
+version: 2
+
+# The hook runs first, so go:embed picks up the real web/dist bundle.
+before:
+  hooks:
+    - make web-build
+
+builds:
+  - id: blocknote-wopi
+    main: ./cmd/blocknote-wopi
+    binary: blocknote-wopi
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -tags=webdist
+      - -trimpath
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X main.version={{ .Version }}
+      - -X main.commit={{ .Commit }}
+      - -X main.date={{ .Date }}
+
+archives:
+  - id: blocknote-wopi
+    ids:
+      - blocknote-wopi
+    formats:
+      - tar.gz
+    name_template: >-
+      {{ .Binary }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+
+checksum:
+  name_template: checksums.txt
+
+dockers_v2:
+  - id: blocknote-wopi
+    ids:
+      - blocknote-wopi
+    dockerfile: Dockerfile.goreleaser
+    images:
+      - ghcr.io/zeylos/blocknote-wopi
+    tags:
+      - "{{ .Version }}"
+      # A pre-release tag has a hyphen. It renders an empty tag, which goreleaser skips.
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+
+release:
+  replace_existing_artifacts: true
+  github:
+    owner: zeylos
+    name: blocknote-wopi
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
