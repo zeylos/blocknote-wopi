@@ -304,3 +304,41 @@ export async function pasteTimed(page: Page, items: Record<string, string>, with
 export async function pasteItems(page: Page, items: Record<string, string>, withFile = false): Promise<void> {
   await pasteTimed(page, items, withFile);
 }
+
+/** The time of the reference workload of `machineFactor` on a developer machine with no load, in ms. The engines differ. */
+const REFERENCE_MS: Record<string, number> = { chromium: 45, firefox: 110 };
+/** A machine that needs more than this many times the reference time gets no more room: a real regression must still fail. */
+export const MAX_MACHINE_FACTOR = 4;
+
+/**
+ * How many times slower than a developer machine this machine is right now, from 1 to `MAX_MACHINE_FACTOR`. The page runs a fixed
+ * workload (script and layout, as the editor does). Call it after the test starts its load, if it has one. Time limits that depend on
+ * the speed of the machine are multiplied by the factor.
+ */
+export async function machineFactor(page: Page): Promise<number> {
+  const median = await page.evaluate(() => {
+    const times: number[] = [];
+    // The first run warms up the engine.
+    for (let run = 0; run < 8; run++) {
+      const began = performance.now();
+      const host = document.createElement("div");
+      document.body.append(host);
+      for (let i = 0; i < 4_000; i++) {
+        const el = document.createElement("span");
+        el.textContent = `n${i}`;
+        host.append(el);
+      }
+      let sum = 0;
+      for (let i = 0; i < 4_000_000; i++) sum += Math.sqrt(i) % 7;
+      sum += host.offsetHeight;
+      host.remove();
+      if (sum < 0) throw new Error("unreachable");
+      if (run > 0) times.push(performance.now() - began);
+    }
+    return times.sort((a, b) => a - b)[3]!;
+  });
+  const engine = page.context().browser()?.browserType().name() ?? "chromium";
+  const factor = Math.min(MAX_MACHINE_FACTOR, Math.max(1, median / (REFERENCE_MS[engine] ?? 45)));
+  console.log(`MACHINE ${engine}: reference workload ${Math.round(median)} ms, factor ${factor.toFixed(2)}`);
+  return factor;
+}

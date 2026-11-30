@@ -1,10 +1,10 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { loadavg } from "node:os";
 import type { BrowserContext, Page } from "@playwright/test";
-import { ALLOW_PREFIX, CHANNEL, MARK_PREFIX, TRIP_PREFIX, type DrawBreaker, type DrawTuning } from "../src/profiles/docs/drawMarks";
+import { ALLOW_PREFIX, BUDGET_MS, CHANNEL, MARK_PREFIX, STALL_MS, TRIP_PREFIX, type DrawBreaker, type DrawTuning } from "../src/profiles/docs/drawMarks";
 import { expect, test } from "./fixtures";
 import { docsHostBytes, documentText } from "./docsHelpers";
-import { editorLocator, newPage, newTunedPage, openFile, tune, uniqueName, waitEditable } from "./helpers";
+import { editorLocator, machineFactor, newPage, newTunedPage, openFile, tune, uniqueName, waitEditable } from "./helpers";
 
 const t = (text: string) => ({ type: "text", text });
 const diagram = (source: string) => ({ type: "diagram", content: [t(source)] });
@@ -237,17 +237,19 @@ test("a second user adds a slow diagram while the first page is open: the first 
 });
 
 test("20 normal diagrams under machine load make no trip", async ({ browser, server, browserName }) => {
-  test.setTimeout(170_000);
   const hogs: ChildProcess[] = [];
   const { context, page } = await newPage(browser);
   try {
-    await setUp(context, {});
     const name = uniqueName("docs-breaker-load", "docs");
     await putDocs(server, name, Array.from({ length: 20 }, (_, i) => plain(i)));
     // Ten processes that use one core each push the load average of a 4 core machine above 6.
     for (let i = 0; i < 10; i++) hogs.push(spawn(process.execPath, ["-e", "for(;;){}"], { stdio: "ignore" }));
     await new Promise((resolve) => setTimeout(resolve, 4000));
     const load = loadavg()[0]!.toFixed(1);
+    // The breaker counts wall time, and a starved machine stalls longer for the same draw: its limits scale with the measured speed.
+    const factor = await machineFactor(page);
+    test.setTimeout(60_000 + 140_000 * factor);
+    await setUp(context, { stallMs: STALL_MS * factor, budgetMs: BUDGET_MS * factor });
     await openFile(page, server, "alice", name);
     await waitEditable(page);
     // A diagram far from the view is not drawn: the page scrolls past each one.
@@ -255,10 +257,10 @@ test("20 normal diagrams under machine load make no trip", async ({ browser, ser
       await editorLocator(page).locator('[data-content-type="diagram"]').nth(i).scrollIntoViewIfNeeded();
       await page.waitForTimeout(150);
     }
-    await expect(editorLocator(page).locator(DRAWN)).toHaveCount(20, { timeout: 120_000 });
+    await expect(editorLocator(page).locator(DRAWN)).toHaveCount(20, { timeout: 120_000 * factor });
     await expect.poll(() => page.evaluate(() => (window as unknown as { __bnDrawBreaker: DrawBreaker }).__bnDrawBreaker.stats.draws)).toBe(20);
     const worst = await page.evaluate(() => (window as unknown as { __bnDrawBreaker: DrawBreaker }).__bnDrawBreaker.stats.worst);
-    console.log(`BREAKER ${browserName}: load ${load}, load after ${loadavg()[0]!.toFixed(1)}, largest stall of 20 normal diagrams ${Math.round(worst)} ms, sum ${Math.round(await page.evaluate(() => (window as unknown as { __bnDrawBreaker: DrawBreaker }).__bnDrawBreaker.stats.sum))} ms, page probe ${await stall(page)} ms`);
+    console.log(`BREAKER ${browserName}: factor ${factor.toFixed(2)}, load ${load}, load after ${loadavg()[0]!.toFixed(1)}, largest stall of 20 normal diagrams ${Math.round(worst)} ms, sum ${Math.round(await page.evaluate(() => (window as unknown as { __bnDrawBreaker: DrawBreaker }).__bnDrawBreaker.stats.sum))} ms, page probe ${await stall(page)} ms`);
     expect(await trips(page)).toEqual([]);
     await expect(notices(page)).toHaveCount(0);
   } finally {

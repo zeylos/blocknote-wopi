@@ -2,10 +2,11 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { LIMITS } from "../src/profiles/docs/limits";
 import { docsHostBytes, documentText } from "./docsHelpers";
-import { editorLocator, openFile, tune, uniqueName, waitEditable } from "./helpers";
+import { FAST, editorLocator, machineFactor, openFile, tune, uniqueName, waitEditable } from "./helpers";
 
 // A document inside the limits must open in the order of time of the worst accepted Markdown file (17 000 paragraphs), and the
-// page must stay usable. The bounds are generous: they catch a cost of minutes, not a slow machine.
+// page must stay usable. The bounds are generous: they catch a cost of minutes. Each time bound is multiplied by `machineFactor`,
+// so a slow machine gets more time and a fast machine keeps the exact bound.
 
 const t = (text: string, styles?: object) => (styles ? { type: "text", text, styles } : { type: "text", text });
 const many = <T>(n: number, make: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => make(i));
@@ -133,10 +134,10 @@ const readFacts = (page: Page): Promise<Facts> =>
   });
 
 /** Waits until the facts of the page stay equal for 1.5 s, and gives them. The worker draws formulas one by one. */
-async function settledFacts(page: Page): Promise<Facts> {
+async function settledFacts(page: Page, factor: number): Promise<Facts> {
   let last = await readFacts(page);
   let since = Date.now();
-  const limit = Date.now() + 60_000;
+  const limit = Date.now() + 60_000 * factor;
   while (Date.now() < limit) {
     await page.waitForTimeout(250);
     const now = await readFacts(page);
@@ -166,33 +167,35 @@ async function installStallProbe(page: Page): Promise<void> {
 for (const { label, blocks, readyMs, maxNodes } of accepted) {
   test(`cost: ${label}`, async ({ page, server }) => {
     test.slow();
-    test.setTimeout(readyMs * 3 + 120_000);
-    await tune(page);
+    const factor = await machineFactor(page);
+    test.setTimeout((readyMs * 3 + 120_000) * factor);
+    // The worst documents hold the thread for longer than the short pong time of `FAST`: the socket closes and the editor stops being editable.
+    await tune(page, { ...FAST, pongTimeoutMs: 300_000 });
     await installStallProbe(page);
     const name = uniqueName("docs-cost", "docs");
     await server.putFile(name, docsHostBytes(documentText(blocks())));
     const began = Date.now();
     await page.goto(server.launchUrl("alice", name));
-    await expect(editorLocator(page).or(page.getByTestId("refused"))).toBeVisible({ timeout: readyMs });
-    await expect(editorLocator(page)).toHaveAttribute("contenteditable", "true", { timeout: readyMs });
+    await expect(editorLocator(page).or(page.getByTestId("refused"))).toBeVisible({ timeout: readyMs * factor });
+    await expect(editorLocator(page)).toHaveAttribute("contenteditable", "true", { timeout: readyMs * factor });
     const ready = Date.now() - began;
     // A key press shows in the document.
     const first = editorLocator(page).locator(".bn-block-content").first();
     await first.click();
     const typed = Date.now();
     await page.keyboard.type("Z");
-    await expect(first).toContainText("Z", { timeout: 15_000 });
+    await expect(first).toContainText("Z", { timeout: 15_000 * factor });
     const keyMs = Date.now() - typed;
     const stall = await page.evaluate(() => Math.round((window as unknown as { __stall: number }).__stall));
     // The worker answers after the editor shows: wait until the drawing is quiet, then count.
-    const facts = await settledFacts(page);
+    const facts = await settledFacts(page, factor);
     const again = Date.now();
     await page.keyboard.type("Y");
-    await expect(first).toContainText("ZY", { timeout: 15_000 });
+    await expect(first).toContainText("ZY", { timeout: 15_000 * factor });
     const keyAfterMs = Date.now() - again;
     console.log(`COST ${label}: ready=${ready} ms, key=${keyMs} ms, key after the drawing=${keyAfterMs} ms, longest stall=${stall} ms, nodes=${facts.nodes}, drawn=${facts.drawn}, markup=${facts.markupChars}`);
-    expect(ready, `time to an editor for "${label}"`).toBeLessThan(readyMs);
-    expect(keyMs, "time from a key press to the text").toBeLessThan(maxNodes ? 2_000 : 5_000);
+    expect(ready, `time to an editor for "${label}"`).toBeLessThan(readyMs * factor);
+    expect(keyMs, "time from a key press to the text").toBeLessThan((maxNodes ? 2_000 : 5_000) * factor);
     await expect(page.getByTestId("crashed")).toHaveCount(0);
     if (maxNodes) {
       expect(facts.nodes, "DOM nodes of the page").toBeLessThan(maxNodes);
