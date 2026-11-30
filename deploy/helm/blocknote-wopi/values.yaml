@@ -46,7 +46,7 @@ config:
   # Maps to BLOCKNOTE_WOPI_RESTORE_SEED_TIMEOUT: the time that a restore seed can take with no update of the seeder.
   restoreSeedTimeoutSeconds: 10
 
-# true adds a headless Service and the peer variables (BLOCKNOTE_WOPI_DNS_PEERS and BLOCKNOTE_WOPI_DNS_SELF).
+# true adds a headless Service and the peer variables (BLOCKNOTE_WOPI_DNS_PEERS and BLOCKNOTE_WOPI_PEER_SELF).
 # Each file then has one owner pod, and a pod forwards the requests for the files of the other pods.
 # Sticky sessions are not needed. Set it to true when replicaCount is above 1.
 peerDiscovery:

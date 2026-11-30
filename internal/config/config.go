@@ -20,6 +20,7 @@ import (
 	"github.com/zeylos/blocknote-wopi/internal/docsfile"
 	"github.com/zeylos/blocknote-wopi/internal/editors"
 	"github.com/zeylos/blocknote-wopi/internal/pageheaders"
+	"github.com/zeylos/blocknote-wopi/internal/peers"
 )
 
 const envPrefix = "BLOCKNOTE_WOPI_"
@@ -108,9 +109,13 @@ type Config struct {
 	// DNSPeers is the raw "<host>:<port>" DNS peer spec; the internal/peers
 	// package resolves it. Empty disables multi-replica routing.
 	DNSPeers string
-	// DNSSelf is this replica's own advertised URL. Required when DNSPeers
-	// is set.
-	DNSSelf string
+	// Peers is the comma-separated list of peer URLs of the static source.
+	Peers string
+	// PeersFile is the path of the file with the peer URLs of the file source.
+	PeersFile string
+	// PeerSelf is the URL of this replica as the other replicas reach it. Required when one peer
+	// source is set.
+	PeerSelf string
 }
 
 // Load reads the config from environment variables and validates it.
@@ -134,7 +139,9 @@ func Load() (Config, error) {
 		ProofKeyPath:       getEnv("PROOF_KEY_PATH", defaultProofKeyPath),
 		AllowedWOPIOrigins: origins,
 		DNSPeers:           getEnv("DNS_PEERS", ""),
-		DNSSelf:            getEnv("DNS_SELF", ""),
+		Peers:              getEnv("PEERS", ""),
+		PeersFile:          getEnv("PEERS_FILE", ""),
+		PeerSelf:           getEnv("PEER_SELF", ""),
 		AppName:            getEnv("APP_NAME", defaultAppName),
 		Extensions:         parseExtensionList(getEnv("EXTENSIONS", defaultExtensions)),
 	}
@@ -230,7 +237,7 @@ func (c *Config) loadSessionSecret(sessionSecretFile string) error {
 	return nil
 }
 
-// validate checks cfg and normalizes PublicURL and DNSSelf by stripping a
+// validate checks cfg and normalizes PublicURL and PeerSelf by stripping a
 // trailing slash, so route building elsewhere can always append a path
 // unchanged.
 func (c *Config) validate() error {
@@ -384,15 +391,49 @@ func (c *Config) validateDiscovery() error {
 	return nil
 }
 
-// validatePeers normalizes DNSSelf by stripping a trailing slash, then
-// requires it when DNSPeers is set.
+// validatePeers checks the peer source settings and normalizes PeerSelf.
 func (c *Config) validatePeers() error {
-	c.DNSSelf = strings.TrimSuffix(c.DNSSelf, "/")
-	if c.DNSPeers == "" {
+	sources := 0
+	for _, v := range []string{c.DNSPeers, c.Peers, c.PeersFile} {
+		if v != "" {
+			sources++
+		}
+	}
+	if sources > 1 {
+		return fmt.Errorf("at most one of %sDNS_PEERS, %sPEERS, and %sPEERS_FILE can be set", envPrefix, envPrefix, envPrefix)
+	}
+	if sources == 0 {
+		if c.PeerSelf != "" {
+			return fmt.Errorf("%sPEER_SELF is set but none of %sDNS_PEERS, %sPEERS, and %sPEERS_FILE is set", envPrefix, envPrefix, envPrefix, envPrefix)
+		}
 		return nil
 	}
-	if c.DNSSelf == "" {
-		return fmt.Errorf("%sDNS_SELF must be set when %sDNS_PEERS is set", envPrefix, envPrefix)
+	if c.PeerSelf == "" {
+		return fmt.Errorf("%sPEER_SELF must be set when a peer source is set", envPrefix)
+	}
+	self, err := peers.NormalizeURL(c.PeerSelf)
+	if err != nil {
+		return fmt.Errorf("%sPEER_SELF: %w", envPrefix, err)
+	}
+	c.PeerSelf = self
+	switch {
+	case c.Peers != "":
+		return c.validatePeerList()
+	case c.PeersFile != "":
+		if _, err := peers.ReadListFile(c.PeersFile); err != nil {
+			return fmt.Errorf("%sPEERS_FILE: %w", envPrefix, err)
+		}
+	}
+	return nil
+}
+
+func (c *Config) validatePeerList() error {
+	list, err := peers.ParseList(c.Peers)
+	if err != nil {
+		return fmt.Errorf("%sPEERS: %w", envPrefix, err)
+	}
+	if !slices.Contains(list, c.PeerSelf) {
+		return fmt.Errorf("%sPEER_SELF %q must be one of %sPEERS", envPrefix, c.PeerSelf, envPrefix)
 	}
 	return nil
 }

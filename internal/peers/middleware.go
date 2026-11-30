@@ -50,6 +50,11 @@ func (c *Cluster) Middleware(next http.Handler) http.Handler {
 		}
 
 		target := c.Owner(room)
+		if target == "" {
+			slog.Error("peers: no live replica owns the room", "self", c.self, "room", room)
+			http.Error(w, "no replica owns this file", http.StatusServiceUnavailable)
+			return
+		}
 		if hopped {
 			slog.Error("peers: misdirected request, replicas disagree on room ownership",
 				"self", c.self, "target", target, "room", room)

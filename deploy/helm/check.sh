@@ -39,7 +39,7 @@ echo "$multi" | grep -q 'maxUnavailable: 0' || { echo "no maxUnavailable 0"; exi
 echo "$multi" | grep -q 'maxSurge: 1' || { echo "no maxSurge 1"; exit 1; }
 if echo "$multi" | grep -q 'type: Recreate'; then echo "several replicas must not use Recreate"; exit 1; fi
 echo "$multi" | grep -q 'BLOCKNOTE_WOPI_DNS_PEERS' || { echo "no DNS peers variable"; exit 1; }
-echo "$multi" | grep -q 'BLOCKNOTE_WOPI_DNS_SELF' || { echo "no DNS self variable"; exit 1; }
+echo "$multi" | grep -q 'BLOCKNOTE_WOPI_PEER_SELF' || { echo "no peer self variable"; exit 1; }
 echo "$multi" | grep -q 'clusterIP: None' || { echo "no headless Service"; exit 1; }
 echo "$multi" | grep -q 'BLOCKNOTE_WOPI_SESSION_SECRET_FILE' || { echo "no shared session secret file"; exit 1; }
 helm lint "$chart" $good --set replicaCount=3 --set peerDiscovery.enabled=true

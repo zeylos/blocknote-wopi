@@ -195,7 +195,7 @@ func newCluster(cfg config.Config) (*peers.Cluster, error) {
 		peerOpts = append(peerOpts, peers.WithResolver(peerResolver))
 	}
 	peerOpts = append(peerOpts, peerExtraOptions...)
-	peersCfg := peers.Config{DNS: cfg.DNSPeers, Self: cfg.DNSSelf}
+	peersCfg := peers.Config{DNS: cfg.DNSPeers, Peers: cfg.Peers, PeersFile: cfg.PeersFile, Self: cfg.PeerSelf}
 	if fakePeers, ok := fakePeersConfig(cfg); ok {
 		peersCfg = fakePeers
 	}
@@ -204,9 +204,30 @@ func newCluster(cfg config.Config) (*peers.Cluster, error) {
 		return nil, fmt.Errorf("app: build peer cluster: %w", err)
 	}
 	if cluster.Enabled() {
-		slog.Info("app: multi-replica routing enabled", "peers", cfg.DNSPeers, "self", cfg.DNSSelf)
+		slog.Info("app: multi-replica routing enabled", "source", peerSourceKind(cfg), "peers", firstSet(cfg.DNSPeers, cfg.Peers, cfg.PeersFile), "self", cfg.PeerSelf)
 	}
 	return cluster, nil
+}
+
+func peerSourceKind(cfg config.Config) string {
+	switch {
+	case cfg.DNSPeers != "":
+		return "dns"
+	case cfg.Peers != "":
+		return "static"
+	case cfg.PeersFile != "":
+		return "file"
+	}
+	return "test file"
+}
+
+func firstSet(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 // setupFakeHost applies the --fake-host dev mode. allowedOrigins gets the

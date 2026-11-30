@@ -60,7 +60,7 @@ document. The server holds the bytes and writes them to Drive.
 | `docsfile` | The `.docs` ZIP archive: reader, writer, asset store, image and media checks, and the codec. |
 | `room` | The save and lock orchestrator: one `Manager` per process, one room state for each open file. It also holds the restore proof and the handoff of a room. |
 | `relay` | The Yjs relay over WebSocket: join, log, seed, restore seed, snapshot, syncer, awareness, events. |
-| `peers` | Several replicas: the rendezvous-hash owner function, DNS peer discovery, and the routing middleware. |
+| `peers` | Several replicas: the rendezvous-hash owner function, the peer sources (DNS, static list, file), the health probe, and the routing middleware. |
 | `httpserver` | Builds the `http.Server`, the health route, and the static page handler. |
 | `app` | Wires every package into one `Service` with an ordered shutdown. It also holds the handoff driver and the fake host mode. |
 | `fakehost` | The fake WOPI host of the browser tests, with its test endpoints. |

@@ -25,14 +25,18 @@ import (
 // Config configures a Cluster.
 type Config struct {
 	// DNS is the raw BLOCKNOTE_WOPI_DNS_PEERS value, "<host>:<port>".
-	// Empty disables the cluster.
+	// The cluster is off when no peer source is set. At most one source can be set.
 	DNS string
 	// Self is this replica's own advertised URL, e.g. "http://10.0.3.7:8080".
 	Self string
-	// File is a test knob: the path of a file with one peer for each line,
-	// "host:port" or an http(s) URL. It replaces the DNS lookup and enables the
-	// cluster. An empty line and a line that starts with "#" are ignored.
-	File string
+	// Peers is the raw BLOCKNOTE_WOPI_PEERS value: a comma-separated list of peer URLs. Self must be one of them.
+	Peers string
+	// PeersFile is the path of a file with one peer URL for each line. The cluster reads it at each poll.
+	PeersFile string
+	// FakeFile is a test knob: the path of a file with one peer for each line,
+	// "host:port" or an http URL. It enables the cluster and has no health probe.
+	// An empty line and a line that starts with "#" are ignored.
+	FakeFile string
 	// Poll is the poll interval. Zero means the default of 5 s.
 	Poll time.Duration
 }
@@ -47,6 +51,11 @@ type Cluster struct {
 
 	peersFile    string
 	pollInterval time.Duration
+
+	// list is the static or file source. Both go through the health probe of health.
+	list         *listSource
+	health       *prober
+	probeTimeout time.Duration
 
 	resolver  Resolver
 	newTicker func(time.Duration) ticker
@@ -98,6 +107,11 @@ func WithTransport(rt http.RoundTripper) Option {
 	return func(c *Cluster) { c.transport = rt }
 }
 
+// WithProbeTimeout sets the timeout of one health probe. Test seam: a test then needs no wait of 2 s.
+func WithProbeTimeout(d time.Duration) Option {
+	return func(c *Cluster) { c.probeTimeout = d }
+}
+
 // WithResolver overrides the DNS resolver the poll loop uses. Test seam:
 // lets a test inject a fake resolver instead of a real DNS lookup.
 // Defaults to net.DefaultResolver.
@@ -105,63 +119,67 @@ func WithResolver(r Resolver) Option {
 	return func(c *Cluster) { c.resolver = r }
 }
 
-// New parses cfg and returns a Cluster. It returns an error only for an
-// unparsable DNS spec or self URL. The cluster does not resolve anything
-// yet at this point, so a transient DNS outage at boot is never fatal
-// here; Start begins the actual polling.
+// New parses cfg and returns a Cluster. It returns an error for more than one peer source, an
+// unparsable DNS spec, peer list, or self URL, a peers file that the first read refuses, and a
+// static list without Self. The cluster does not resolve anything yet at this point, so a transient
+// DNS outage at boot is never fatal here; Start begins the actual polling.
 func New(cfg Config, opts ...Option) (*Cluster, error) {
-	var c *Cluster
-
-	switch {
-	case cfg.DNS == "" && cfg.File == "":
-		c = &Cluster{enabled: false}
-	case cfg.File != "":
-		self, err := normalizePeerURL(cfg.Self)
-		if err != nil {
-			return nil, fmt.Errorf("peers: invalid self URL %q: %w", cfg.Self, err)
-		}
-		c = &Cluster{
-			enabled:      true,
-			self:         self,
-			peersFile:    cfg.File,
-			pollInterval: cfg.Poll,
-			newTicker:    newRealTicker,
-			transport:    newTransport(),
-		}
-		empty := []string{}
-		c.snapshot.Store(&empty)
-	default:
-		host, port, err := parseDNSSpec(cfg.DNS)
-		if err != nil {
+	if cfg.sourceCount() > 1 {
+		return nil, fmt.Errorf("peers: at most one peer source can be set")
+	}
+	c := &Cluster{enabled: cfg.sourceCount() == 1, probeTimeout: defaultProbeTimeout}
+	if c.enabled {
+		if err := c.configure(cfg); err != nil {
 			return nil, err
 		}
-		self, err := normalizePeerURL(cfg.Self)
-		if err != nil {
-			return nil, fmt.Errorf("peers: invalid self URL %q: %w", cfg.Self, err)
+	}
+	for _, opt := range opts {
+		opt(c)
+	}
+	if c.list != nil {
+		c.health = newProber(c.self, c.transport, c.probeTimeout)
+	}
+	return c, nil
+}
+
+func (cfg Config) sourceCount() int {
+	n := 0
+	for _, set := range []bool{cfg.DNS != "", cfg.FakeFile != "", cfg.Peers != "", cfg.PeersFile != ""} {
+		if set {
+			n++
 		}
+	}
+	return n
+}
+
+func (c *Cluster) configure(cfg Config) error {
+	self, err := normalizePeerURL(cfg.Self)
+	if err != nil {
+		return fmt.Errorf("peers: invalid self URL %q: %w", cfg.Self, err)
+	}
+	c.self = self
+	c.pollInterval = cfg.Poll
+	c.resolver = net.DefaultResolver
+	c.newTicker = newRealTicker
+	c.transport = newTransport()
+	empty := []string{}
+	c.snapshot.Store(&empty)
+	switch {
+	case cfg.FakeFile != "":
+		c.peersFile = cfg.FakeFile
+	case cfg.Peers != "":
+		c.list, err = newStaticList(cfg.Peers, self)
+	case cfg.PeersFile != "":
+		c.list, err = newFileList(cfg.PeersFile, self)
+	default:
 		// Self does not have to appear in the resolved set. A Kubernetes
 		// readiness gate keeps a starting pod out of the headless Service's
 		// DNS answer, so a fresh replica can legitimately be missing from
 		// every snapshot: it then never wins rendezvous, owns nothing, and
 		// proxies every request elsewhere, until it becomes ready.
-		c = &Cluster{
-			enabled:   true,
-			self:      self,
-			dnsHost:   host,
-			dnsPort:   port,
-			resolver:  net.DefaultResolver,
-			newTicker: newRealTicker,
-			transport: newTransport(),
-		}
-		c.pollInterval = cfg.Poll
-		empty := []string{}
-		c.snapshot.Store(&empty)
+		c.dnsHost, c.dnsPort, err = parseDNSSpec(cfg.DNS)
 	}
-
-	for _, opt := range opts {
-		opt(c)
-	}
-	return c, nil
+	return err
 }
 
 // Enabled reports whether multi-replica routing is on.
@@ -171,13 +189,17 @@ func (c *Cluster) Enabled() bool {
 
 // Owner returns the URL of the replica that owns fileID: "" when the
 // cluster is disabled, Self when the peer snapshot is empty (serve
-// locally rather than fail), otherwise the rendezvous-hash winner.
+// locally rather than fail), otherwise the rendezvous-hash winner. A list source that does not
+// hold Self gives "" for an empty snapshot: no replica is live to own the file.
 func (c *Cluster) Owner(fileID string) string {
 	if !c.Enabled() {
 		return ""
 	}
 	peersList := c.currentSnapshot()
 	if len(peersList) == 0 {
+		if c.list != nil && c.list.selfMissing.Load() {
+			return ""
+		}
 		return c.self
 	}
 	return rendezvousOwner(fileID, peersList)
@@ -261,5 +283,7 @@ func newTransport() *http.Transport {
 	// HTTP/2 to a peer would break the reverse proxy's websocket upgrade.
 	// Peer proxy traffic is HTTP/1.1 by design.
 	t.ForceAttemptHTTP2 = false
+	// A proxy variable of the VM must not catch the probes and the forwards between replicas.
+	t.Proxy = nil
 	return t
 }

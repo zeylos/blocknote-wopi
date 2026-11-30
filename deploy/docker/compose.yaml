@@ -1,5 +1,6 @@
 # One instance of blocknote-wopi behind Caddy (TLS).
-# This compose file runs one replica. See docs/HIGH-AVAILABILITY.md for several replicas.
+# This compose file runs one replica. For one replica on each of several VMs, see the commented block below
+# and docs/HIGH-AVAILABILITY.md, section "VMs and other platforms".
 name: blocknote-wopi
 
 services:
@@ -23,6 +24,20 @@ services:
     image: ghcr.io/zeylos/blocknote-wopi:${BLOCKNOTE_WOPI_VERSION:-0.1.0}
     env_file:
       - blocknote-wopi.env
+    # Several VMs, one replica on each: remove the comment marks of this block on each VM.
+    # The list is the same on each VM. Replace 10.0.0.1 in `ports` and in BLOCKNOTE_WOPI_PEER_SELF
+    # with the private address of this VM.
+    # Each VM must have the same session secret.
+    # Each VM must also have the same proof key before the first start: the named volume below gives each VM its
+    # own key. Mount the same key file at BLOCKNOTE_WOPI_PROOF_KEY_PATH (see docs/DEPLOYMENT.md, section "Proof key").
+    # With several VMs, the TLS must end at the load balancer, or the Caddy instances need a DNS challenge or a shared certificate store.
+    # Docker publishes a port past the host firewall, so the address must be the private address of the VM.
+    # The replicas talk plain http: open port 8080 between the VMs only.
+    # ports:
+    #   - "10.0.0.1:8080:8080"
+    # environment:
+    #   BLOCKNOTE_WOPI_PEERS: http://10.0.0.1:8080,http://10.0.0.2:8080,http://10.0.0.3:8080
+    #   BLOCKNOTE_WOPI_PEER_SELF: http://10.0.0.1:8080
     volumes:
       - proof-key:/var/lib/blocknote-wopi
     # Twice BLOCKNOTE_WOPI_SHUTDOWN_TIMEOUT (default 150s) plus a margin.

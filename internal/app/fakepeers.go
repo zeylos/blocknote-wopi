@@ -13,7 +13,7 @@ import (
 
 // envFakePeers is a test knob: the path of a file with the peers, one
 // "host:port" or URL for each line. The cluster reads it at each poll in place
-// of the DNS lookup. It needs a loopback PublicURL. DNS_SELF is the URL of this
+// of the DNS lookup. It needs a loopback PublicURL. PEER_SELF is the URL of this
 // replica; it defaults to PublicURL.
 const envFakePeers = "BLOCKNOTE_WOPI_FAKE_PEERS"
 
@@ -40,10 +40,10 @@ func fakePeersConfig(cfg config.Config) (peers.Config, bool) {
 			poll = time.Duration(ms) * time.Millisecond
 		}
 	}
-	self := cfg.DNSSelf
+	self := cfg.PeerSelf
 	if self == "" {
 		self = cfg.PublicURL
 	}
 	slog.Warn(envFakePeers+" replaces the DNS peer lookup; development only", "file", path, "self", self)
-	return peers.Config{File: path, Self: self, Poll: poll}, true
+	return peers.Config{FakeFile: path, Self: self, Poll: poll}, true
 }

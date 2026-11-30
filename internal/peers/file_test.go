@@ -18,7 +18,7 @@ func writePeersFile(t *testing.T, path, content string) {
 
 func newFileCluster(t *testing.T, path string, ft *fakeTicker) *Cluster {
 	t.Helper()
-	c, err := New(Config{File: path, Self: "http://127.0.0.1:7001"})
+	c, err := New(Config{FakeFile: path, Self: "http://127.0.0.1:7001"})
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -88,7 +88,7 @@ func TestFileClusterFollowsTheFileAtEachPollAndKeepsTheSetOnAnError(t *testing.T
 }
 
 func TestNewWithAFileNeedsAValidSelf(t *testing.T) {
-	if _, err := New(Config{File: "peers", Self: "not a url"}); err == nil {
+	if _, err := New(Config{FakeFile: "peers", Self: "not a url"}); err == nil {
 		t.Fatal("New() accepted a bad self URL")
 	}
 }

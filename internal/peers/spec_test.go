@@ -32,16 +32,16 @@ func TestNewParsesValidDNSSpec(t *testing.T) {
 	if c.transport.(*http.Transport).ForceAttemptHTTP2 {
 		t.Error("the peer transport must not use HTTP/2")
 	}
-	for _, self := range []string{"https://10.0.0.1:1/", "  https://10.0.0.1:1  "} {
+	for _, self := range []string{"http://10.0.0.1:1/", "  http://10.0.0.1:1  "} {
 		c, err := New(Config{DNS: "svc:65535", Self: self, Poll: 3 * time.Second})
 		if err != nil {
 			t.Fatalf("New(%q) returned an error: %v", self, err)
 		}
-		if c.Self() != "https://10.0.0.1:1" || c.interval() != 3*time.Second {
-			t.Errorf("New(%q): Self() = %q, interval() = %v, want https://10.0.0.1:1 and 3s", self, c.Self(), c.interval())
+		if c.Self() != "http://10.0.0.1:1" || c.interval() != 3*time.Second {
+			t.Errorf("New(%q): Self() = %q, interval() = %v, want http://10.0.0.1:1 and 3s", self, c.Self(), c.interval())
 		}
 	}
-	fileCluster, err := New(Config{File: "peers", Self: "http://10.0.0.1:1", Poll: 4 * time.Second})
+	fileCluster, err := New(Config{FakeFile: "peers", Self: "http://10.0.0.1:1", Poll: 4 * time.Second})
 	if err != nil {
 		t.Fatalf("New() with a file returned an error: %v", err)
 	}

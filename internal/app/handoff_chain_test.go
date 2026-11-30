@@ -47,7 +47,7 @@ func pickReplicaURLs(t *testing.T, dir string) (string, string) {
 		}
 		ticks := make(chan time.Time)
 		polled := make(chan struct{}, 4)
-		c, err := peers.New(peers.Config{File: path, Self: url1}, peers.WithTicks(ticks), peers.WithAfterPoll(func() { polled <- struct{}{} }))
+		c, err := peers.New(peers.Config{FakeFile: path, Self: url1}, peers.WithTicks(ticks), peers.WithAfterPoll(func() { polled <- struct{}{} }))
 		if err != nil {
 			t.Fatal(err)
 		}

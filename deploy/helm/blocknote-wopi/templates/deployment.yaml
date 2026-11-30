@@ -112,7 +112,7 @@ spec:
                 fieldRef:
                   fieldPath: status.podIP
             # $(POD_IP) is Kubernetes env interpolation, not a shell expansion.
-            - name: BLOCKNOTE_WOPI_DNS_SELF
+            - name: BLOCKNOTE_WOPI_PEER_SELF
               value: "http://$(POD_IP):8080"
             - name: BLOCKNOTE_WOPI_DNS_PEERS
               value: {{ printf "%s:8080" (include "blocknote-wopi.peersServiceName" .) | quote }}

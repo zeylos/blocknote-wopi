@@ -48,8 +48,12 @@ The binary reads each variable at start (`internal/config`). Each name has the p
 | `BLOCKNOTE_WOPI_RESTORE_WINDOW` | `5s` | The time after the first request to the process in which a file that nobody has opened yet waits for a page that can restore its own document, before the server loads the host file (a Go duration, for example `30s`). `0` turns the wait off. The value must not be negative. See "Restore after a crash or a restart". |
 | `BLOCKNOTE_WOPI_APP_NAME` | `blocknote` | The name of the `<app>` element in the discovery XML. |
 | `BLOCKNOTE_WOPI_EXTENSIONS` | `md,txt,docs` | The extensions that discovery publishes. Each one must have an editor. The default holds the extensions that have a profile in the page. |
-| `BLOCKNOTE_WOPI_DNS_PEERS` | empty | Peer discovery for several replicas: `<host>:<port>`. The service looks up `<host>` every 5 s and takes each address as one peer. Use a headless Service. Empty means one replica. See "Several replicas". |
-| `BLOCKNOTE_WOPI_DNS_SELF` | empty | The URL of this replica, for example `http://<pod-ip>:8080`. It is required when `DNS_PEERS` is set. The URL must be the one that the other replicas use to reach this replica. |
+| `BLOCKNOTE_WOPI_DNS_PEERS` | empty | Peer source for several replicas: `<host>:<port>`. The service looks up `<host>` every 5 s and takes each address as one peer. The service does no health probe for this source. Use a headless Service. See "Several replicas". |
+| `BLOCKNOTE_WOPI_PEERS` | empty | Peer source for several replicas: a list of peer URLs, for example `http://10.0.0.1:8080,http://10.0.0.2:8080`. Use the same list on each replica. A change of the list needs a restart of each replica. The replicas probe each other with `GET /healthz`. A peer URL has the scheme `http`, a host, and an optional port, and no path. |
+| `BLOCKNOTE_WOPI_PEERS_FILE` | empty | Peer source for several replicas: the path of a file with one peer URL for each line. The service ignores empty lines and lines that start with `#`. It reads the file again every 5 s, so a change needs no restart. A file with no entry is a start error. After the start, a read error, an empty file, or an invalid line keeps the last good list. Replace the file in one step (write a temporary file, then rename it). The service warns when group or others can write the file. A peer URL follows the same rules as for `PEERS`. The replicas probe each other with `GET /healthz`. |
+| `BLOCKNOTE_WOPI_PEER_SELF` | empty | The URL of this replica, for example `http://10.0.0.1:8080`. It is required with each of the three peer sources. The URL must be the one that the other replicas use to reach this replica. With `PEERS`, it must be one of the listed peers. The URL has the scheme `http` (`https` is refused), a host, and an optional port, and no path. The service writes the host in lower case. A replica that `PEERS_FILE` does not list owns no file: it forwards each request, or answers 503 when no listed peer is live. |
+
+Set at most one of `DNS_PEERS`, `PEERS`, and `PEERS_FILE`. If none is set, the service runs as one replica.
 
 The binary reads seven more variables outside `internal/config`:
 
@@ -59,7 +63,7 @@ The binary reads seven more variables outside `internal/config`:
 | `BLOCKNOTE_WOPI_FAKE_HOST` | Set to `1` to mount a fake WOPI host at `/fakewopi/`. For tests only. It needs a loopback `PUBLIC_URL` and a loopback `LISTEN_ADDR` (`127.0.0.1:8080` is the default in this mode). A `LISTEN_ADDR` with no host, such as `:8080`, is refused. It has no authentication. In this mode `/launch` also accepts a `WOPISrc` path that ends with `/fakewopi/files/<id>`. |
 | `BLOCKNOTE_WOPI_FAKE_RELAY`, `BLOCKNOTE_WOPI_FAKE_SAVE` | Test tuning. The binary reads them in fake host mode only. The keys of `FAKE_SAVE` are `saveIntervalMs`, `idleFlushMs`, `closeGraceMs`, `lockRefreshMs`, `stalledWindowMs`, and `pollMs`. |
 | `BLOCKNOTE_WOPI_FAKE_HOST_URL` | The loopback URL of a `cmd/fakewopi` process. The binary then uses this host in place of its own fake host. For tests only. It needs a loopback `PUBLIC_URL` and a loopback `LISTEN_ADDR`. |
-| `BLOCKNOTE_WOPI_FAKE_PEERS` | The path of a file with one peer for each line (`host:port` or an `http(s)` URL). The cluster reads the file at each poll in place of the DNS lookup. `BLOCKNOTE_WOPI_DNS_SELF` is the URL of this replica; it defaults to `PUBLIC_URL`. For tests only. It needs a loopback `PUBLIC_URL`. |
+| `BLOCKNOTE_WOPI_FAKE_PEERS` | The path of a file with one peer for each line (`host:port` or an `http` URL). The cluster reads the file at each poll in place of the DNS lookup. `BLOCKNOTE_WOPI_PEER_SELF` is the URL of this replica; it defaults to `PUBLIC_URL`. For tests only. It needs a loopback `PUBLIC_URL`. |
 | `BLOCKNOTE_WOPI_FAKE_PEERS_POLL_MS` | The poll interval of the peers file, in milliseconds. The default is `100`. |
 
 ## Stop the service
@@ -74,6 +78,8 @@ On SIGTERM or SIGINT, the process stops in this order:
 A handoff of a room (see "Several replicas") that runs at this time runs in parallel with the flush and has its own time inside the same bound: the transfer time of the room, which is 30 s plus 1 s for each started MiB. The flush does not save that room a second time, and the process does not unlock it. The pages of that room get the close code 4421.
 
 The process does not unlock the files. The lock stays at the host for up to 30 minutes, and the next process uses the same lock value.
+
+From the start of the shutdown, the replica accepts no new connection, so `GET /healthz` gets a refused connection. A load balancer drops the replica, and the peers drop it after 2 failed probes. The open WebSockets work until the flush ends. New HTTP requests are refused.
 
 The container runtime must wait longer than the two bounds together. Set the stop time of the container (`docker stop --time`, `stop_grace_period` in Compose) above twice `BLOCKNOTE_WOPI_SHUTDOWN_TIMEOUT`. The worst case of a stop is the HTTP stop, the flush, the queued close (3 s), and the stop of the relay (3 s), so about twice the bound plus 6 s. The Helm chart sets `terminationGracePeriodSeconds` to twice `config.shutdownTimeoutSeconds` plus 15 (315 s by default, and the Compose file has the same value). One save takes 30 s plus 1 s for each MiB of the file, so the default of 150 s covers a `.docs` file of 100 MiB. Lower the value only when your files are small.
 
@@ -93,13 +99,13 @@ The server keeps the edits of an open file in memory only. When the process cras
 
 ## Several replicas
 
-You can run more than one replica. Each file then has one owner replica. A replica that gets a request for a file of another replica forwards it to the owner. A page can connect to any replica, so sticky sessions are not needed.
+You can run more than one replica. Each file then has one owner replica. A replica that gets a request for a file of another replica forwards it to the owner. A page can connect to any replica, so sticky sessions are not needed. A peer source is mandatory for more than one replica. A hash on the `room` query parameter in the load balancer is optional: it can save the forward, and it does not replace the peer source.
 
 What each replica needs:
 
 - **One shared session secret.** Set the same `BLOCKNOTE_WOPI_SESSION_SECRET` (or `BLOCKNOTE_WOPI_SESSION_SECRET_FILE`) on all replicas. A session token that one replica made must be valid on the other replicas. Without a shared secret, a page gets 4401 when it reaches another replica.
-- **The two DNS variables.** Set `BLOCKNOTE_WOPI_DNS_PEERS` to `<headless-service>:<port>` and `BLOCKNOTE_WOPI_DNS_SELF` to the URL of the replica (`http://<pod-ip>:8080`). Replicas talk to each other with plain HTTP on the pod network: do not expose that port outside the cluster.
-- **A headless Service.** The lookup of the host must return one address for each ready replica. In Kubernetes use a Service with `clusterIP: None`, and do not publish addresses of pods that are not ready. A pod that is not ready then never owns a file. The Helm chart makes this Service when `peerDiscovery.enabled` is true.
+- **One peer source.** Set one of `BLOCKNOTE_WOPI_DNS_PEERS`, `BLOCKNOTE_WOPI_PEERS`, or `BLOCKNOTE_WOPI_PEERS_FILE`, and set `BLOCKNOTE_WOPI_PEER_SELF` to the URL of the replica. On VMs, use the static list or the file: each replica probes the others with `GET /healthz`, and no DNS service is needed. In Kubernetes, use the DNS name of a headless Service (`<headless-service>:<port>`, with `http://<pod-ip>:8080` as the URL of the replica). Replicas talk to each other with plain HTTP, and TLS between replicas is not supported: do not expose that port outside the private network. `docs/HIGH-AVAILABILITY.md` has a complete example for three VMs and the rules for the load balancer.
+- **A headless Service (DNS source).** The lookup of the host must return one address for each ready replica. In Kubernetes use a Service with `clusterIP: None`, and do not publish addresses of pods that are not ready. A pod that is not ready then never owns a file. The Helm chart makes this Service when `peerDiscovery.enabled` is true.
 - **The restore window.** Keep `BLOCKNOTE_WOPI_RESTORE_WINDOW` above 0. It protects the pages at a change of the owner (see below).
 
 With the Helm chart, set `replicaCount` above 1 and `peerDiscovery.enabled=true`. The render fails when `replicaCount` is above 1 and `peerDiscovery.enabled` is false. With peers on and more than one replica, the chart uses a rolling update with `maxUnavailable: 0` and `maxSurge: 1`. With one replica or with no peers, the chart keeps `Recreate`.
@@ -192,7 +198,7 @@ The proxy must forward all of these routes to port 8080:
 | `/api/` | The file API of the page. |
 | `/ws` | The WebSocket of the relay. The proxy must pass the upgrade. |
 | `/hosting/discovery` | The discovery XML that Drive reads. |
-| `/healthz` | Liveness and readiness. A proxy can keep it private. |
+| `/healthz` | Liveness and readiness. The answer is 200 `ok`. From the start of a shutdown, the replica accepts no new connection, so a check gets a refused connection. A proxy can keep it private. |
 
 Caddy passes WebSocket with no extra setting. Nginx needs the `Upgrade` and `Connection` headers.
 

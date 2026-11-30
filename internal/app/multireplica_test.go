@@ -55,6 +55,12 @@ func (rt *routedTransport) register(host string, h http.Handler) {
 	rt.handlers[host] = h
 }
 
+func (rt *routedTransport) unregister(host string) {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	delete(rt.handlers, host)
+}
+
 func (rt *routedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	rt.mu.Lock()
 	h, ok := rt.handlers[req.URL.Host]
@@ -92,7 +98,7 @@ func multiReplicaConfig(t *testing.T, self, secret string) config.Config {
 		AppName:          "blocknote",
 		Extensions:       []string{"md"},
 		DNSPeers:         dnsClusterPeers,
-		DNSSelf:          self,
+		PeerSelf:         self,
 	}
 }
 

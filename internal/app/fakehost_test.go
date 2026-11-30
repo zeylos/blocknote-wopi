@@ -59,14 +59,14 @@ func TestFakePeersConfig(t *testing.T) {
 		t.Setenv(envFakePeers, "/tmp/peers")
 		t.Setenv(envFakePeersPollMs, "40")
 		got, ok := fakePeersConfig(config.Config{PublicURL: "http://127.0.0.1:1"})
-		if !ok || got.File != "/tmp/peers" || got.Self != "http://127.0.0.1:1" || got.Poll != 40*time.Millisecond {
+		if !ok || got.FakeFile != "/tmp/peers" || got.Self != "http://127.0.0.1:1" || got.Poll != 40*time.Millisecond {
 			t.Fatalf("fakePeersConfig() = %+v, %v", got, ok)
 		}
 	})
 	t.Run("default poll", func(t *testing.T) {
 		t.Setenv(envFakePeers, "/tmp/peers")
 		t.Setenv(envFakePeersPollMs, "")
-		got, _ := fakePeersConfig(config.Config{PublicURL: "http://127.0.0.1:1", DNSSelf: "http://127.0.0.1:5"})
+		got, _ := fakePeersConfig(config.Config{PublicURL: "http://127.0.0.1:1", PeerSelf: "http://127.0.0.1:5"})
 		if got.Poll != defaultFakePeersPoll || got.Self != "http://127.0.0.1:5" {
 			t.Fatalf("fakePeersConfig() = %+v", got)
 		}

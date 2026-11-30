@@ -114,7 +114,7 @@ func (h *harness) startWith(rep *replica) *instance {
 		in.ticks = make(chan time.Time)
 		in.polled = make(chan struct{}, 64)
 		t.Setenv("BLOCKNOTE_WOPI_FAKE_PEERS", rep.peersFile)
-		cfg.DNSSelf = rep.self
+		cfg.PeerSelf = rep.self
 		app.SetPeerTransport(t, rep.router)
 		app.SetPeerOptions(t, peers.WithTicks(in.ticks), peers.WithAfterPoll(func() { in.polled <- struct{}{} }))
 	}

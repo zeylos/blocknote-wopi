@@ -119,6 +119,10 @@ func (c *Cluster) resolveOnce(parent context.Context) {
 		c.readFileOnce()
 		return
 	}
+	if c.list != nil {
+		c.pollList(parent)
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(parent, dnsPollInterval)
 	defer cancel()
@@ -134,7 +138,7 @@ func (c *Cluster) resolveOnce(parent context.Context) {
 	for _, a := range addrs {
 		// dns mode builds http:// peers by design; TLS between peers is
 		// not supported in dns mode.
-		u := "http://" + net.JoinHostPort(a.IP.String(), c.dnsPort)
+		u := peerURL(a.IP.String(), c.dnsPort)
 		if _, ok := seen[u]; ok {
 			continue
 		}

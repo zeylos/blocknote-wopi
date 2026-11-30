@@ -68,7 +68,7 @@ the other routes.
 
 | Route | Handler package | Notes |
 |---|---|---|
-| `GET /healthz` | `internal/httpserver` | Liveness and readiness. |
+| `GET /healthz` | `internal/httpserver` | Readiness. 200 `ok`. From the start of a shutdown, the listener is closed, so a check gets a refused connection. |
 | `GET /hosting/discovery` | `internal/discovery` | The WOPI discovery XML. It publishes the public parts of the proof key. |
 | `POST /launch` | `internal/launch` | Checks the access token live, mints the session JWT, serves `index.html` with the page configuration injected. |
 | `GET /ws` | `internal/relay` | The WebSocket of the relay. |
@@ -157,7 +157,7 @@ Every answer that serves the page sets the security headers of
 | `docsfile` | Reads and writes the `.docs` ZIP archive. It also holds the asset store, the image and media checks, and the codec that the room uses to pack and unpack. |
 | `room` | The save and lock orchestrator: one `Manager` per process, one room state for each open file. It also holds the restore proof and the handoff of a room. |
 | `relay` | The Yjs relay over WebSocket: join, rooms, log, seed, restore seed, snapshot, syncer, awareness, events, limits. |
-| `peers` | Several replicas: the rendezvous-hash owner function, DNS peer discovery, and the routing middleware. |
+| `peers` | Several replicas: the rendezvous-hash owner function, the peer sources (DNS, static list, file), the health probe, and the routing middleware. |
 | `httpserver` | Builds the `http.Server`, the health route, and the static page handler. |
 | `app` | Wires every package into one `*http.Server` and one `Service` with an ordered shutdown. It also holds the handoff driver and the fake host mode. |
 | `fakehost` | The fake WOPI host of the browser tests, with the test endpoints. |
@@ -523,7 +523,8 @@ between the check and the write.
 
 Several replicas can run at once. Each file has one owner replica,
 chosen by a rendezvous hash over the file id and the peer set
-(`internal/peers`). A replica that receives a request for the room of
+(`internal/peers`). The peer set comes from one source: a DNS name, a
+static list, or a file. A replica that receives a request for the room of
 another replica forwards it to the owner. When the owner changes, the
 old owner saves the room and moves its pages. Each page then restores
 on the new owner. The replicas need one shared session secret.

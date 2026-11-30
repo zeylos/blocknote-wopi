@@ -36,9 +36,9 @@ func clearEnv(t *testing.T) {
 		"APP_NAME",
 		"WOPI_ALLOWED_ORIGINS",
 		"PEERS",
-		"SELF",
+		"PEERS_FILE",
+		"PEER_SELF",
 		"DNS_PEERS",
-		"DNS_SELF",
 		"FAKE_HOST",
 	}
 	for _, n := range names {
@@ -534,51 +534,107 @@ func TestLoadDefaultsToPeersDisabled(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load() returned an error: %v", err)
 	}
-	if cfg.DNSPeers != "" {
-		t.Errorf("DNSPeers = %q, want empty", cfg.DNSPeers)
-	}
-	if cfg.DNSSelf != "" {
-		t.Errorf("DNSSelf = %q, want empty", cfg.DNSSelf)
+	if cfg.DNSPeers != "" || cfg.Peers != "" || cfg.PeersFile != "" || cfg.PeerSelf != "" {
+		t.Errorf("peer settings = %q %q %q %q, want all empty", cfg.DNSPeers, cfg.Peers, cfg.PeersFile, cfg.PeerSelf)
 	}
 }
 
-func TestLoadRejectsDNSPeersWithoutDNSSelf(t *testing.T) {
-	clearEnv(t)
-	t.Setenv(envPrefix+"DNS_PEERS", "svc.local:8080")
+func writeConfigPeersFile(t *testing.T, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "peers")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
 
-	if _, err := Load(); err == nil {
-		t.Error("Load() must reject DNS_PEERS set without DNS_SELF")
+func TestLoadAcceptsEachPeerSource(t *testing.T) {
+	file := writeConfigPeersFile(t, "# peers\nhttp://10.0.0.2:8080\n\n")
+	tests := []struct {
+		name     string
+		env      map[string]string
+		wantSelf string
+	}{
+		{"dns", map[string]string{"DNS_PEERS": "svc.local:8080", "PEER_SELF": "http://a/"}, "http://a"},
+		{"static", map[string]string{"PEERS": " http://10.0.0.1:8080 , http://10.0.0.2:8080/ ", "PEER_SELF": "http://10.0.0.2:8080"}, "http://10.0.0.2:8080"},
+		{"static in another letter case", map[string]string{"PEERS": "http://Replica-A:80,http://replica-b:8080", "PEER_SELF": "HTTP://REPLICA-A"}, "http://replica-a"},
+		{"file with self missing", map[string]string{"PEERS_FILE": file, "PEER_SELF": "http://10.0.0.9:8080"}, "http://10.0.0.9:8080"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			clearEnv(t)
+			for k, v := range tt.env {
+				t.Setenv(envPrefix+k, v)
+			}
+			cfg, err := Load()
+			if err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if cfg.PeerSelf != tt.wantSelf {
+				t.Errorf("PeerSelf = %q, want %q", cfg.PeerSelf, tt.wantSelf)
+			}
+		})
 	}
 }
 
-func TestLoadAcceptsDNSPeersAndDNSSelf(t *testing.T) {
+func TestLoadRejectsBadPeerSettings(t *testing.T) {
+	good := writeConfigPeersFile(t, "http://10.0.0.1:8080\n")
+	bad := writeConfigPeersFile(t, "http://10.0.0.1:8080\nftp://x\n")
+	empty := writeConfigPeersFile(t, "# no entry\n\n")
+	tests := []struct {
+		name string
+		env  map[string]string
+	}{
+		{"dns without self", map[string]string{"DNS_PEERS": "svc.local:8080"}},
+		{"static without self", map[string]string{"PEERS": "http://10.0.0.1:8080"}},
+		{"file without self", map[string]string{"PEERS_FILE": good}},
+		{"self without a source", map[string]string{"PEER_SELF": "http://10.0.0.1:8080"}},
+		{"invalid self", map[string]string{"PEERS": "http://10.0.0.1:8080", "PEER_SELF": "10.0.0.1"}},
+		{"two sources", map[string]string{"DNS_PEERS": "svc.local:8080", "PEERS": "http://10.0.0.1:8080", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"static and file", map[string]string{"PEERS": "http://10.0.0.1:8080", "PEERS_FILE": good, "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"dns and file", map[string]string{"DNS_PEERS": "svc.local:8080", "PEERS_FILE": good, "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"empty item", map[string]string{"PEERS": "http://10.0.0.1:8080,,http://10.0.0.2:8080", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"trailing comma", map[string]string{"PEERS": "http://10.0.0.1:8080,", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"blank list", map[string]string{"PEERS": "  ", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"duplicate after normalisation", map[string]string{"PEERS": "http://10.0.0.1:8080,http://10.0.0.1:8080/", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"invalid url", map[string]string{"PEERS": "http://10.0.0.1:8080,10.0.0.2:8080", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"url with a path", map[string]string{"PEERS": "http://10.0.0.1:8080/x", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"self not listed", map[string]string{"PEERS": "http://10.0.0.1:8080,http://10.0.0.2:8080", "PEER_SELF": "http://10.0.0.3:8080"}},
+		{"missing file", map[string]string{"PEERS_FILE": filepath.Join(t.TempDir(), "none"), "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"empty file", map[string]string{"PEERS_FILE": empty, "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"https self", map[string]string{"PEERS": "http://10.0.0.1:8080", "PEER_SELF": "https://10.0.0.1:8080"}},
+		{"https entry", map[string]string{"PEERS": "https://10.0.0.1:8080", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"empty host", map[string]string{"PEERS": "http://:8080", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"port out of range", map[string]string{"PEERS": "http://10.0.0.1:70000", "PEER_SELF": "http://10.0.0.1:8080"}},
+		{"file with a bad line", map[string]string{"PEERS_FILE": bad, "PEER_SELF": "http://10.0.0.1:8080"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			clearEnv(t)
+			for k, v := range tt.env {
+				t.Setenv(envPrefix+k, v)
+			}
+			if _, err := Load(); err == nil {
+				t.Error("Load() accepted the settings")
+			}
+		})
+	}
+}
+
+func TestLoadIgnoresTheRemovedDNSSelf(t *testing.T) {
 	clearEnv(t)
-	t.Setenv(envPrefix+"DNS_PEERS", "svc.local:8080")
 	t.Setenv(envPrefix+"DNS_SELF", "http://a")
-
 	cfg, err := Load()
 	if err != nil {
-		t.Fatalf("Load() returned an error: %v", err)
+		t.Fatalf("Load() with DNS_SELF alone error = %v", err)
 	}
-	if cfg.DNSPeers != "svc.local:8080" {
-		t.Errorf("DNSPeers = %q, want %q", cfg.DNSPeers, "svc.local:8080")
+	if cfg.PeerSelf != "" {
+		t.Errorf("PeerSelf = %q, want empty", cfg.PeerSelf)
 	}
-	if cfg.DNSSelf != "http://a" {
-		t.Errorf("DNSSelf = %q, want %q", cfg.DNSSelf, "http://a")
-	}
-}
 
-func TestLoadStripsTrailingSlashFromDNSSelf(t *testing.T) {
-	clearEnv(t)
 	t.Setenv(envPrefix+"DNS_PEERS", "svc.local:8080")
-	t.Setenv(envPrefix+"DNS_SELF", "http://a/")
-
-	cfg, err := Load()
-	if err != nil {
-		t.Fatalf("Load() returned an error: %v", err)
-	}
-	if cfg.DNSSelf != "http://a" {
-		t.Errorf("DNSSelf = %q, want %q", cfg.DNSSelf, "http://a")
+	if _, err := Load(); err == nil {
+		t.Error("Load() took DNS_SELF as PEER_SELF")
 	}
 }
 
